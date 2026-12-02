@@ -175,7 +175,6 @@ html.kb-open .wish{margin-top:2px}
 #reportImg{width:100%;max-height:66vh;object-fit:contain;border-radius:18px;box-shadow:0 30px 70px rgba(30,10,20,.5);background:#fff;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;touch-action:auto}
 .report-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .report-actions .btn{padding:11px 20px;font-size:12px}
-.report-tip{margin:0;font-size:10.5px;line-height:1.5;font-weight:700;color:rgba(255,246,238,.82);text-align:center;text-shadow:0 1px 6px rgba(40,10,20,.5)}
 
 #hud{position:absolute;left:0;right:0;top:0;z-index:7;
   padding:calc(10px + env(safe-area-inset-top,0px)) clamp(12px,3vw,26px) 10px;
@@ -560,7 +559,6 @@ html.kb-open .wish{margin-top:2px}
         <button class="btn ghost" id="shareReport">分享</button>
         <button class="btn ghost" id="closeReport">关闭</button>
       </div>
-      <p class="report-tip" id="reportTip">手机上长按图片可以存进相册，点「分享」能直接发到微信</p>
     </div>
   </div>
 </div>
@@ -4123,41 +4121,22 @@ function makeReport(){
   x.globalAlpha=1;
   return c.toDataURL('image/png');
 }
-let reportFile=null;
 function openReport(){
   const url=makeReport();
   $('reportImg').src=url;
   $('downloadReport').href=url;
-  /* 提前把 PNG 转成 File：iOS Safari 要求 navigator.share 紧跟用户手势，
-     点完之后再 await fetch 会被判成“没有手势”而拒绝，所以先备好 */
-  reportFile=null;
-  try{
-    const b64=url.slice(url.indexOf(',')+1);
-    const bin=atob(b64), buf=new Uint8Array(bin.length);
-    for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
-    reportFile=new File([buf],'陈从心-生日战报.png',{type:'image/png'});
-  }catch(e){reportFile=null;}
   $('reportModal').classList.add('show');
 }
-function canWebShare(){
-  if(!reportFile||!navigator.share||!navigator.canShare)return false;
-  try{return navigator.canShare({files:[reportFile]});}catch(e){return false;}
-}
-function shareReport(){
-  const wx=/MicroMessenger/i.test(navigator.userAgent);
-  if(canWebShare()){
-    /* 这里必须同步调，不能先 await，否则 iOS 会丢手势 */
-    navigator.share({files:[reportFile],title:'陈从心的生日战报',text:'出走半生，归来仍是霸王！hiahiahia～'})
-      .catch(err=>{
-        if(err&&err.name==='AbortError')return;       /* 自己取消的，别再多做什么 */
-        toast('分享没成功，长按图片也能存下来～',2600);
-      });
-    return;
-  }
-  /* 微信/QQ 内置浏览器、部分安卓浏览器没有文件分享能力 */
-  const touch=(navigator.maxTouchPoints||0)>1||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-  if(touch||wx){toast('长按这张图就能保存或转发给微信好友～',3000);}
-  else{toast('这个浏览器不支持直接分享，已帮你下载图片～',2600);$('downloadReport').click();}
+async function shareReport(){
+  try{
+    const blob=await (await fetch($('reportImg').src)).blob();
+    const file=new File([blob],'陈从心-生日战报.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:'陈从心的生日战报',text:'出走半生，归来仍是霸王！hiahiahia～'});
+    }else{
+      toast('这个浏览器不支持直接分享，已帮你打开保存～');$('downloadReport').click();
+    }
+  }catch(e){$('downloadReport').click();}
 }
 
 /* ============================================================
