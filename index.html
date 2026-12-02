@@ -32,7 +32,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#fff1de;color:var(--
   overscroll-behavior:none;touch-action:manipulation}
 body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* 高度由 JS 按可视区写入，避免小米/安卓地址栏收放导致底部按钮被裁 */
-#app{position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;isolation:isolate;background:#ffe9cf}
+#app{position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;overflow:clip;isolation:isolate;background:#ffe9cf}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #sky{z-index:0}#scenery{z-index:1}#game{z-index:2}#fx{z-index:3}
 #dim{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity 1.15s var(--ease);
@@ -198,24 +198,107 @@ html.kb-open .wish{margin-top:2px}
 .hud-hint{font-size:10px;color:var(--cocoa-3);font-weight:700;margin-top:2px}
 
 #touch{position:absolute;left:0;right:0;bottom:0;z-index:8;display:flex;justify-content:space-between;align-items:flex-end;
-  padding:0 clamp(12px,3vw,24px) max(22px,calc(env(safe-area-inset-bottom,0px) + 16px));pointer-events:none;
-  opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s}
+  padding:0 clamp(13px,3.2vw,26px) max(16px,calc(env(safe-area-inset-bottom,0px) + 12px));
+  pointer-events:none;opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s}
 #touch.show{opacity:1;transform:none}
-.pad{display:grid;grid-template-columns:repeat(3,clamp(52px,12.8vw,58px));grid-template-rows:repeat(2,clamp(52px,12.8vw,58px));
-  gap:7px;pointer-events:none}
-.key{border-radius:16px;border:1.5px solid rgba(255,255,255,.9);background:rgba(255,252,245,.72);
-  backdrop-filter:blur(10px);color:var(--cocoa-2);display:grid;place-items:center;
-  font-size:22px;font-weight:900;box-shadow:0 5px 0 rgba(226,166,130,.35),0 10px 20px rgba(160,100,70,.14);
-  transition:transform .09s,background .09s;touch-action:none;-webkit-user-select:none;user-select:none}
-.key.press{background:#ffdfe5;border-color:#ffb3c2;transform:translateY(3px);box-shadow:0 2px 0 rgba(226,166,130,.35)}
-.key.up{grid-area:1/3}.key.left{grid-area:2/1}.key.right{grid-area:2/2}.key.jump{grid-area:2/3;font-size:13px}
-.tools{display:flex;gap:9px;pointer-events:none}
+/* 左手：两块大圆键，中间留缝；手指按下去可以左右滑动换方向，不用抬起再按 */
+.move-pad{display:flex;align-items:flex-end;gap:clamp(8px,2.4vw,14px);pointer-events:none}
+/* 右手：大跳键最贴手，小的音乐/提示键往上收 */
+.act-pad{display:flex;flex-direction:column;align-items:flex-end;gap:clamp(8px,2vw,12px);pointer-events:none}
+.tools{display:flex;gap:8px;pointer-events:none}
+.key{border-radius:50%;border:1.5px solid rgba(255,255,255,.92);
+  background:rgba(255,252,245,.74);backdrop-filter:blur(10px);
+  color:var(--cocoa-2);display:grid;place-items:center;font-weight:900;
+  box-shadow:0 5px 0 rgba(226,166,130,.32),0 12px 22px rgba(160,100,70,.16),inset 0 1px 0 #fff;
+  transition:transform .1s,background .1s,box-shadow .1s;touch-action:none;-webkit-user-select:none;user-select:none;
+  position:relative;overflow:hidden}
+.key::after{content:"";position:absolute;inset:6px;border-radius:50%;border:1px dashed rgba(255,255,255,.75);pointer-events:none}
+.key.press{background:#ffe2e8;border-color:#ffb3c2;transform:translateY(4px) scale(.97);
+  box-shadow:0 1px 0 rgba(226,166,130,.32),0 4px 10px rgba(160,100,70,.18)}
+.key.dir{width:clamp(62px,17vw,86px);height:clamp(62px,17vw,86px);font-size:clamp(20px,5.2vw,26px);line-height:1}
+.key.dir span{transform:translateY(-1px)}
+.key.jump{width:clamp(84px,22.5vw,108px);height:clamp(84px,22.5vw,108px);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:1px;
+  background:linear-gradient(180deg,rgba(255,236,240,.95),rgba(255,199,213,.9));border-color:#ffb9c9;
+  box-shadow:0 6px 0 rgba(226,120,150,.35),0 14px 26px rgba(200,90,120,.22),inset 0 1px 0 #fff;color:#b93a56}
+.key.jump{padding-bottom:6%}
+.key.jump b{font-size:clamp(20px,5.4vw,26px);letter-spacing:.06em;line-height:1}
+.key.jump small{font-size:8.5px;letter-spacing:.18em;opacity:.6;font-weight:800;line-height:1;margin-top:3px}
+.key.mini{width:clamp(40px,11vw,46px);height:clamp(40px,11vw,46px);font-size:8.5px;gap:1px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;color:var(--cocoa-3);opacity:.92}
+.key.mini b{font-size:13px}
+.key.mini::after{inset:4px}
 /* 只有摇杆真正出现时才可点，否则隐藏状态会挡住开场按钮 */
-#touch.show .pad,#touch.show .tools{pointer-events:auto}
-.key.round{width:clamp(52px,13vw,60px);height:clamp(52px,13vw,60px);border-radius:50%;display:flex;
-  flex-direction:column;font-size:9px;font-weight:900;gap:1px;line-height:1.1}
-.key.round b{font-size:15px}
+#touch.show .move-pad,#touch.show .act-pad,#touch.show .tools{pointer-events:auto}
+/* 桌面端用键盘，屏幕上的按钮收小一点，别喧宾夺主 */
+@media (hover:hover) and (min-width:820px){
+  .key.dir{width:58px;height:58px;font-size:18px}
+  .key.jump{width:74px;height:74px}
+  .key.jump b{font-size:17px}
+  .key.mini{width:38px;height:38px}
+}
+@media (max-height:430px){
+  .key.dir{width:clamp(56px,14vh,72px);height:clamp(56px,14vh,72px)}
+  .key.jump{width:clamp(70px,18vh,92px);height:clamp(70px,18vh,92px)}
+}
 @media (hover:none){.hud-hint{font-size:9px;opacity:.85}}
+
+/* ---------- 玩法说明 ---------- */
+#howto{background:rgba(255,240,220,.34);backdrop-filter:blur(3px)}
+.howto-card{position:relative;width:min(92vw,560px);max-height:92vh;overflow:auto;scrollbar-width:none;
+  background:linear-gradient(180deg,rgba(255,253,248,.98),rgba(255,246,232,.97));
+  border:1px solid rgba(255,255,255,.9);border-radius:clamp(20px,3.2vw,30px);
+  box-shadow:var(--shadow),0 0 0 9px rgba(255,255,255,.26);
+  padding:clamp(18px,3.2vw,30px) clamp(16px,3.2vw,30px) clamp(16px,2.6vw,24px);text-align:center}
+.howto-card h2{font-size:clamp(18px,4.6vw,24px);letter-spacing:.1em;margin-bottom:3px}
+.howto-sub{font-size:10.5px;color:var(--cocoa-3);font-weight:800;letter-spacing:.22em;margin-bottom:14px}
+.howto-list{display:flex;flex-direction:column;gap:8px;text-align:left;margin-bottom:11px}
+.howto-item{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:14px;
+  background:rgba(255,255,255,.78);border:1px solid rgba(255,214,190,.72)}
+.howto-item .hi-ico{width:32px;height:32px;flex:0 0 auto;border-radius:11px;display:grid;place-items:center;
+  font-size:16px;background:linear-gradient(180deg,#fff6e6,#ffe6c9);box-shadow:inset 0 0 0 1px #ffd9b8}
+.howto-item b{display:block;font-size:12.5px;color:var(--cocoa);margin-bottom:1px}
+.howto-item small{font-size:11px;line-height:1.62;color:var(--cocoa-3);font-weight:700}
+.howto-tip{font-size:10.5px;line-height:1.7;color:var(--cocoa-3);font-weight:700;
+  background:rgba(255,232,214,.62);border-radius:12px;padding:8px 10px;margin-bottom:12px}
+.howto-card .actions{gap:9px}
+
+/* ---------- 天台这一幕 ---------- */
+#roof{align-items:flex-end;
+  padding-bottom:calc(clamp(12px,2.8vw,28px) + env(safe-area-inset-bottom,0px))}
+.roof-panel{width:min(94vw,540px);text-align:center;color:#f7eedc;
+  background:linear-gradient(180deg,rgba(30,32,60,.84),rgba(14,16,36,.94));
+  border:1px solid rgba(255,214,170,.24);border-radius:clamp(16px,3vw,24px);
+  box-shadow:0 18px 46px rgba(2,4,16,.5),inset 0 1px 0 rgba(255,255,255,.09);
+  padding:clamp(12px,2.4vw,20px) clamp(13px,3vw,24px) clamp(12px,2.2vw,17px);
+  backdrop-filter:blur(12px)}
+.roof-panel .eyebrow{color:#ffc98a;letter-spacing:.26em;font-size:9.5px;font-weight:900;margin-bottom:2px}
+.roof-panel h2{font-size:clamp(15px,4vw,20px);letter-spacing:.06em;color:#ffeccb;margin-bottom:5px}
+.roof-hint{font-size:10px;font-weight:800;letter-spacing:.05em;color:rgba(247,238,220,.52);margin-bottom:6px}
+.roof-line{min-height:1.5em;font-size:clamp(11.5px,3.1vw,14px);font-weight:800;line-height:1.6;color:#ffe2b0;margin-bottom:10px}
+.roof-line.pop{animation:roofPop .42s var(--ease)}
+@keyframes roofPop{0%{transform:scale(.95);opacity:.35}60%{transform:scale(1.02)}100%{transform:none;opacity:1}}
+.roof-panel .actions{justify-content:center;gap:10px}
+.roof-panel .btn{padding:11px 22px;font-size:12.5px}
+.roof-panel .btn.ghost{background:rgba(255,255,255,.1);color:#ffeccb;border-color:rgba(255,225,190,.34);
+  box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.roof-panel .btn.ghost:hover{background:rgba(255,255,255,.16)}
+
+/* 烟花祝福字幕：压在暗场层之上，关灯许愿时也看得清 */
+#bless{position:fixed;left:50%;top:calc(13.4% + env(safe-area-inset-top,0px));
+  transform:translate(-50%,-8px) scale(.94);z-index:7;opacity:0;pointer-events:none;
+  display:flex;align-items:center;gap:.62em;padding:.46em 1.05em;border-radius:999px;
+  white-space:nowrap;max-width:90vw;
+  background:rgba(255,251,243,.97);border:1.5px solid rgba(238,168,136,.92);
+  box-shadow:0 10px 26px rgba(150,90,60,.22),inset 0 1px 0 #fff;
+  font-weight:900;font-size:clamp(12px,3.5vw,16.5px);color:#8a3b2a;line-height:1.1;
+  transition:opacity .34s var(--ease),transform .42s var(--ease),top .34s var(--ease)}
+#bless.show{opacity:1;transform:translate(-50%,0) scale(1)}
+#bless.low{top:calc(13.4% + 54px + env(safe-area-inset-top,0px))}
+#bless.hb{background:rgba(240,255,249,.97);border-color:rgba(110,196,170,.92);color:#0f6a56}
+#bless.warm{background:rgba(255,246,250,.97);border-color:rgba(240,160,190,.92);color:#b23a62}
+.bstar{width:.6em;height:.6em;background:currentColor;opacity:.5;flex:0 0 auto;
+  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
 
 #toast{position:absolute;left:50%;top:calc(12% + env(safe-area-inset-top,0px));transform:translate(-50%,-10px);z-index:10;opacity:0;pointer-events:none;
   background:rgba(255,252,245,.94);border:1.5px solid #ffd6b8;border-radius:14px;padding:10px 20px;
@@ -274,6 +357,31 @@ html.kb-open .wish{margin-top:2px}
   .chips{margin-bottom:14px}
   #cakeArt{max-height:36vh}
 }
+/* 矮屏（横屏手机）：天台卡片压扁，别挡住坐着的人 */
+@media (max-height:520px){
+  .roof-panel{width:min(76vw,470px);padding:9px 14px 10px}
+  .roof-panel .eyebrow{display:none}
+  .roof-panel h2{font-size:14.5px;margin-bottom:3px;letter-spacing:.04em}
+  .roof-hint{display:none}
+  .roof-line{font-size:11px;line-height:1.45;min-height:0;margin-bottom:7px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .roof-panel .actions{gap:8px}
+  .roof-panel .btn{padding:8px 16px;font-size:11.5px}
+}
+/* 横屏/矮屏：说明卡压缩，保证「出发」按钮不用滚动就能点到 */
+@media (max-height:560px){
+  .howto-card{padding:12px 14px}
+  .howto-card .eyebrow{display:none}
+  .howto-card h2{font-size:16px;margin-bottom:5px}
+  .howto-sub{display:none}
+  .howto-list{gap:6px;margin-bottom:8px}
+  .howto-item{padding:6px 10px}
+  .howto-item .hi-ico{width:26px;height:26px;font-size:13px;border-radius:9px}
+  .howto-item b{font-size:11.5px}
+  .howto-item small{font-size:10px;line-height:1.45}
+  .howto-tip{font-size:9.5px;line-height:1.5;padding:6px 8px;margin-bottom:8px}
+  .howto-card .actions .btn{padding:9px 22px;font-size:12px}
+}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -308,6 +416,24 @@ html.kb-open .wish{margin-top:2px}
       </div>
     </section>
 
+    <section id="howto" class="screen">
+      <div class="howto-card">
+        <p class="eyebrow">HOW TO PLAY · 30 秒上手</p>
+        <h2>玩法说明</h2>
+        <p class="howto-sub">记住三件事就够</p>
+        <div class="howto-list">
+          <div class="howto-item"><span class="hi-ico">🕹️</span>
+            <div><b>左右跑 + 跳</b><small>手机：左手方向键 · 右手大跳键（按住跳更高，手指在方向键上左右滑也能换向）<br>电脑：← → 移动，空格跳跃</small></div></div>
+          <div class="howto-item"><span class="hi-ico">🪙</span>
+            <div><b>收集 42 枚金币</b><small>路上的都要吃；头顶有问号砖，跳上去顶一下，金币会自己飞进兜里</small></div></div>
+          <div class="howto-item"><span class="hi-ico">🎂</span>
+            <div><b>收满就开仪式</b><small>关灯 → 天台碰罐子 → 许愿 → 吹蜡烛（允许麦克风可以真的吹，不允许也能点按钮过）</small></div></div>
+        </div>
+        <p class="howto-tip">小抄：🍄 变大能多挨一下 · ⭐ 星星短时无敌 · 🐱 猫会指向最近的金币 · 掉坑会自动回检查点，不会重来</p>
+        <div class="actions"><button class="btn primary" id="howtoBtn">知道了，出发！</button></div>
+      </div>
+    </section>
+
     <section id="countdown" class="screen">
       <div class="count-num" id="countNum">3</div><div class="count-sub">READY · SET · HAPPY</div>
     </section>
@@ -319,6 +445,19 @@ html.kb-open .wish{margin-top:2px}
         <p>42 枚金币全部到位。<br>接下来，是只属于今天的仪式。</p>
         <p style="font-size:11px;opacity:.5;margin-top:14px">（不关也行，气氛组会脑补）</p>
         <div class="actions" style="margin-top:20px"><button class="btn primary" id="lightsBtn">关好啦，继续</button></div>
+      </div>
+    </section>
+
+    <section id="roof" class="screen">
+      <div class="roof-panel">
+        <p class="eyebrow">SIDE STORY · WTU</p>
+        <h2>升升公寓 · 6 楼天台</h2>
+        <p class="roof-hint">点一下天台，可以碰个罐子 🍺</p>
+        <p class="roof-line" id="roofLine">陈从心：这四年，天台是我最舍不得的地方。</p>
+        <div class="actions">
+          <button class="btn ghost" id="roofClinkBtn">碰一下 🍻</button>
+          <button class="btn primary" id="roofBtn">回去切蛋糕</button>
+        </div>
       </div>
     </section>
 
@@ -353,7 +492,7 @@ html.kb-open .wish{margin-top:2px}
       </div>
       <div class="wish">
         <label>✦ 在这里许一个愿（回车保存）</label>
-        <input id="wishInput" maxlength="60" placeholder="例如：今年一定暴富、暴瘦、暴开心…">
+        <input id="wishInput" maxlength="60" placeholder="例如：暴富、暴瘦、暴开心，一直开心…">
         <div class="wish-row"><span id="wishSaved"></span><button class="btn primary sm" id="wishDoneBtn">许好啦，去吹蜡烛 →</button></div>
       </div>
     </section>
@@ -397,15 +536,19 @@ html.kb-open .wish{margin-top:2px}
   </div>
 
   <div id="touch">
-    <div class="pad">
-      <div class="key up" data-key="up">↑</div><div class="key left" data-key="left">←</div>
-      <div class="key right" data-key="right">→</div><div class="key jump" data-key="jump">跳</div>
+    <div class="move-pad" id="movePad">
+      <div class="key dir" data-key="left"><span>◀</span></div>
+      <div class="key dir" data-key="right"><span>▶</span></div>
     </div>
-    <div class="tools">
-      <div class="key round" id="soundToggle"><b>♪</b>音乐</div>
-      <div class="key round" id="helpToggle"><b>?</b>提示</div>
+    <div class="act-pad">
+      <div class="tools">
+        <div class="key mini" id="soundToggle"><b>♪</b>音乐</div>
+        <div class="key mini" id="helpToggle"><b>?</b>提示</div>
+      </div>
+      <div class="key jump" data-key="jump"><b>跳</b><small>JUMP</small></div>
     </div>
   </div>
+  <div id="bless"><i class="bstar"></i><span id="blessTxt"></span><i class="bstar"></i></div>
   <div id="toast"></div>
 
   <div id="reportModal">
@@ -434,10 +577,22 @@ const mtof=m=>440*Math.pow(2,(m-69)/12);
 
 function toast(msg,ms){
   const el=$('toast');el.textContent=msg;el.classList.add('show');
+  const bl=document.getElementById('bless');
+  if(bl)bl.classList.toggle('low',bl.classList.contains('show'));
   clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),ms||2300);
 }
-const SCREENS=['intro','countdown','lights','cake','blow','finale'];
-function setScreen(id){SCREENS.forEach(n=>$(n).classList.toggle('active',n===id));}
+let lightsFx=null;
+const SCREENS=['intro','howto','countdown','lights','roof','cake','blow','finale'];
+/* 横屏时卡片比屏幕高，浏览器会为了聚焦按钮把 #app 滚一段，
+   场景就会跟着上移、底部露出一条底色 —— 这里直接按住它 */
+(function lockScroll(){
+  const el=document.getElementById('app');
+  if(!el)return;
+  el.addEventListener('scroll',()=>{if(el.scrollTop)el.scrollTop=0;},{passive:true});
+})();
+function setScreen(id){SCREENS.forEach(n=>$(n).classList.toggle('active',n===id));
+  if(id!=='lights'&&lightsFx){clearInterval(lightsFx);lightsFx=null;}
+  if(id==='intro'){const bl=$('bless');if(bl)bl.classList.remove('show');}}
 function hud(on){$('hud').classList.toggle('show',on);$('touch').classList.toggle('show',on);}
 function makeBunting(el,n,colors){
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
@@ -597,6 +752,7 @@ class AudioEngine{
     else if(name==='blow'){this.noise(.8,.16,t,420,.5);}
     else if(name==='checkpoint'){[72,76,79,84].forEach((m,i)=>this.tone(m,.16,'triangle',.14,t+i*.09));}
     else if(name==='click'){this.tone(84,.05,'sine',.1,t);}
+    else if(name==='clink'){this.tone(103,.06,'sine',.1,t);this.tone(110,.1,'sine',.06,t+.02);this.noise(.05,.05,t,4200,2.2);}
   }
   startBGM(){
     if(this.timer||!this.enabled)return;this.init();if(!this.ctx)return;
@@ -639,6 +795,65 @@ const Audio=new AudioEngine();
 /* ============================================================
    Particles
    ============================================================ */
+/* ============================================================
+   烟花祝福语 —— 每朵烟花配一句，搞笑为主，混两句湖北话、两句温情
+   ============================================================ */
+const BLESS_FUN=[
+  '祝你发财，发到手机装不下',
+  '许愿随便许，反正我也不负责实现',
+  '祝你熬夜只掉烦恼，不掉头发',
+  '从今天起只负责快乐，其他交给运气',
+  '蛋糕管够，体重不管',
+  '走老板的路，让老板无路可走',
+  '祝你早八都在梦里上完',
+  '钱包鼓到需要两个人抬',
+  '想胖就胖想瘦就瘦，全凭心情',
+  '一觉睡到自然醒，闹钟自己关机',
+  '许的愿都实现，包括不靠谱那几个',
+  '你的好运已到账，请注意查收',
+  '吃到好吃的都不长肉，这叫天赋',
+  '生日特权：今天你说的全对'
+];
+const BLESS_HB=[
+  '祝你身体蛮扎实，天天都蛮精神',
+  '钱多得冇得地方放，日子过得蛮安逸'
+];
+const BLESS_WARM=[
+  '愿你被世界温柔对待，也永远敢大声笑'
+];
+const BLESS_FONT='"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif';
+const mctx=document.createElement('canvas').getContext('2d');
+let blessDeck=[],blessI=0,blessLast=-9;
+function buildBlessDeck(){
+  const f=BLESS_FUN.slice();
+  for(let i=f.length-1;i>0;i--){const j=randi(0,i);const tmp=f[i];f[i]=f[j];f[j]=tmp;}
+  const sp=[];
+  BLESS_HB.forEach(t=>sp.push([t,'hb']));
+  BLESS_WARM.forEach(t=>sp.push([t,'warm']));
+  for(let i=sp.length-1;i>0;i--){const j=randi(0,i);const tmp=sp[i];sp[i]=sp[j];sp[j]=tmp;}
+  /* 每三四句搞笑插一句特别的，保证湖北话和温情句不会一直轮不到 */
+  const out=[];let k=0;
+  for(let i=0;i<f.length;i++){
+    out.push([f[i],'fun']);
+    if(i===1||i===4||i===8||i===11){if(k<sp.length)out.push(sp[k++]);}
+  }
+  while(k<sp.length)out.splice(randi(0,out.length-1),0,sp[k++]);
+  blessDeck=out;blessI=0;
+}
+/* 连着放的时候别刷屏：一秒内只配一句；字幕是 DOM 层，暗场里也不会被压暗 */
+function blessFor(){
+  if(perfTime-blessLast<1.05)return;
+  blessLast=perfTime;
+  if(!blessDeck.length||blessI>=blessDeck.length)buildBlessDeck();
+  const it=blessDeck[blessI++];
+  const el=document.getElementById('bless');
+  if(!el)return;
+  document.getElementById('blessTxt').textContent=it[0];
+  el.className=(it[1]==='fun'?'':' '+it[1])+(document.getElementById('toast').classList.contains('show')?' low':'');
+  el.classList.add('show');
+  clearTimeout(blessFor._t);
+  blessFor._t=setTimeout(()=>el.classList.remove('show'),1780);
+}
 class Particles{
   constructor(){this.pool=[];this.list=[];this.texts=[];this.rings=[];}
   add(o){
@@ -745,6 +960,7 @@ class Particles{
       ctx.fillText(t.str,t.x-camX,t.y);
     }
     ctx.shadowBlur=0;ctx.textAlign='start';ctx.globalAlpha=1;
+    ctx.globalAlpha=1;ctx.textAlign='start';ctx.textBaseline='alphabetic';
   }
 }
 const FX=new Particles();
@@ -759,7 +975,11 @@ function skySpot(k,vy){
   return {x:W*.5+(((skyN*.618)%1)*2-1)*s,
           y:yMid+(((skyN*.372)%1)*2-1)*H*.045*(vy||1)};
 }
-function skyFw(k,style,vy){const p=skySpot(k,vy);FX.firework(p.x,p.y,style||pick(['burst','ring','heart']));}
+function skyFw(k,style,vy){
+  const p=skySpot(k,vy);
+  FX.firework(p.x,p.y,style||pick(['burst','ring','heart']));
+  blessFor(p.x,p.y);
+}
 
 /* ============================================================
    Backdrop — candy park, tower, bridge, river, balloons, bunting
@@ -1221,7 +1441,7 @@ const level={
     }
   },
   draw(ctx){
-    this.gardenBack(ctx);this.campusGate(ctx);
+    this.gardenBack(ctx);this.campusGate(ctx);this.festoons(ctx);
     for(const t of this.tiles){
       const x=t.x-cam.x,y=t.y+(t.hit>0?-4*S:0);
       if(x+t.w<-24||x>W+24)continue;
@@ -1547,6 +1767,117 @@ const level={
      门内画一条进校的林荫道，跑过去就算"进站"了
      ========================================================== */
   gateX(){return 30.7*U;},
+  /* ==========================================================
+     生日气氛组：横跨关卡的布横幅 + 漂浮贴纸
+     ========================================================== */
+  festoons(ctx){
+    const t=perfTime, by=Math.max(portrait?152:118,H*.185);
+    const B=[
+      {x:2.9*U, s:'寿星专用道',      c:['#ff8fa3','#f2607c']},
+      {x:10.6*U,s:'禁止内卷',        c:['#ffc94a','#eda417']},
+      {x:18.8*U,s:'前方发蛋糕',      c:['#8fd4f2','#4ba6d8']},
+      {x:26.6*U,s:'东湖的风都是甜的',c:['#9fe3c3','#4dbf92']},
+      {x:35.6*U,s:'金币管够 别急',   c:['#c9b8ff','#9a83f0']},
+      {x:43.2*U,s:'暴富专用通道',    c:['#ffb98f','#ef8a4c']}
+    ];
+    for(let i=0;i<B.length;i++){
+      const x=B[i].x-cam.x;
+      if(x<-250||x>W+250)continue;
+      this.banner(ctx,x,by,B[i].s,B[i].c,Math.sin(t*.9+i*1.7)*.02,-by-14*S);
+    }
+    const F=[
+      {x:6.4*U,k:'cake'},{x:14.2*U,k:'gift'},{x:22.6*U,k:'popper'},
+      {x:31.2*U,k:'balloon'},{x:39.4*U,k:'cake'},{x:46.4*U,k:'gift'}
+    ];
+    for(let i=0;i<F.length;i++){
+      const x=F[i].x-cam.x;
+      if(x<-80||x>W+80)continue;
+      const y=by+80*S+Math.sin(t*1.25+i*1.1)*7*S;
+      ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(t*.8+i)*.07);
+      this.sticker(ctx,F[i].k);
+      ctx.restore();
+    }
+  },
+  banner(ctx,x,y,txt,cols,rot,topRope){
+    const FONT='"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif';
+    ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);
+    let fs=17*S;
+    ctx.font='900 '+fs+'px '+FONT;
+    let tw=ctx.measureText(txt).width;
+    const maxW=Math.min(196*S,W*.46);
+    if(tw+40*S>maxW){
+      fs=Math.max(10,fs*maxW/(tw+40*S));
+      ctx.font='900 '+fs+'px '+FONT;tw=ctx.measureText(txt).width;
+    }
+    const w=tw+40*S,h=fs+18*S;
+    /* 吊绳 */
+    ctx.strokeStyle='rgba(176,128,100,.5)';ctx.lineWidth=1.5;
+    ctx.beginPath();
+    const ropeY=(topRope===undefined)?-h*.5-30*S:topRope;
+    ctx.moveTo(-w*.44,-h*.5);ctx.lineTo(-w*.60,ropeY);
+    ctx.moveTo(w*.44,-h*.5);ctx.lineTo(w*.60,ropeY);
+    ctx.stroke();
+    /* 布面：下沿微微垂下来，风一吹会晃 */
+    const g=ctx.createLinearGradient(0,-h/2,0,h/2);
+    g.addColorStop(0,cols[0]);g.addColorStop(1,cols[1]);
+    ctx.beginPath();
+    ctx.moveTo(-w/2,-h/2);ctx.lineTo(w/2,-h/2);
+    ctx.quadraticCurveTo(w/2+2*S,h*.12,w/2-2*S,h/2);
+    ctx.quadraticCurveTo(0,h/2+7*S,-w/2+2*S,h/2);
+    ctx.quadraticCurveTo(-w/2-2*S,h*.12,-w/2,-h/2);
+    ctx.closePath();
+    ctx.shadowColor='rgba(150,90,70,.24)';ctx.shadowBlur=10;ctx.shadowOffsetY=4*S;
+    ctx.fillStyle=g;ctx.fill();ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+    ctx.strokeStyle='rgba(255,255,255,.92)';ctx.lineWidth=1.6;ctx.stroke();
+    ctx.save();ctx.setLineDash([4*S,3*S]);ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1;
+    ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(-w/2+5*S,-h/2+5*S,w-10*S,h-10*S,6*S);
+    else ctx.rect(-w/2+5*S,-h/2+5*S,w-10*S,h-10*S);
+    ctx.stroke();ctx.restore();
+    /* 两角的小蝴蝶结 */
+    ctx.fillStyle='rgba(255,255,255,.85)';
+    [-1,1].forEach(sd=>{ctx.beginPath();ctx.arc(sd*(w/2-9*S),-h/2+2*S,2.6*S,0,TAU);ctx.fill();});
+    /* 文字 */
+    ctx.font='900 '+fs+'px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.shadowColor='rgba(120,60,60,.3)';ctx.shadowBlur=3;ctx.shadowOffsetY=1;
+    ctx.fillStyle='#fff';ctx.fillText(txt,0,0);
+    ctx.restore();
+  },
+  sticker(ctx,kind){
+    const s=21*S;
+    ctx.shadowColor='rgba(150,90,70,.22)';ctx.shadowBlur=8;ctx.shadowOffsetY=3*S;
+    ctx.fillStyle='rgba(255,253,247,.92)';
+    ctx.beginPath();ctx.arc(0,0,s,0,TAU);ctx.fill();
+    ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+    ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=1.6;ctx.stroke();
+    ctx.save();ctx.scale(S*1.18,S*1.18);
+    if(kind==='cake'){
+      ctx.fillStyle='#f6c9a0';ctx.fillRect(-10,-2,20,8);
+      ctx.fillStyle='#fff3e4';ctx.fillRect(-10,-5,20,4);
+      ctx.fillStyle='#ff9db2';ctx.fillRect(-10,-5,20,1.6);
+      ctx.fillStyle='#8fd4f2';ctx.fillRect(-1.4,-11,2.8,6);
+      ctx.fillStyle='#ffb347';ctx.beginPath();ctx.ellipse(0,-12.6,1.9,3,0,0,TAU);ctx.fill();
+    }else if(kind==='gift'){
+      ctx.fillStyle='#ff8fa3';ctx.fillRect(-9,-3,18,11);
+      ctx.fillStyle='#ef6b86';ctx.fillRect(-10,-6,20,4);
+      ctx.fillStyle='#ffd76a';ctx.fillRect(-2,-6,4,14);
+      ctx.fillStyle='#ffd76a';ctx.beginPath();
+      ctx.ellipse(-4,-8,3.4,2.4,-.5,0,TAU);ctx.ellipse(4,-8,3.4,2.4,.5,0,TAU);ctx.fill();
+    }else if(kind==='popper'){
+      ctx.fillStyle='#ffb98f';ctx.beginPath();ctx.moveTo(-2,9);ctx.lineTo(3,9);ctx.lineTo(7,-2);ctx.lineTo(2,-4);ctx.closePath();ctx.fill();
+      const cc=['#ff6f8a','#ffd76a','#8fd4f2','#9fe3c3'];
+      for(let i=0;i<7;i++){
+        const a=-2.4+i*.42, d=6+i%3*2.6;
+        ctx.fillStyle=cc[i%4];ctx.beginPath();ctx.arc(Math.cos(a)*d,Math.sin(a)*d-3,1.5,0,TAU);ctx.fill();
+      }
+    }else{
+      ctx.fillStyle='#ff9db2';ctx.beginPath();ctx.ellipse(0,-3,6.4,7.6,0,0,TAU);ctx.fill();
+      ctx.fillStyle='#ef6b86';ctx.beginPath();ctx.moveTo(-1.6,4.2);ctx.lineTo(1.6,4.2);ctx.lineTo(0,6.6);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(196,140,108,.7)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(0,6.6);ctx.quadraticCurveTo(3.4,10,-1,11.6);ctx.stroke();
+    }
+    ctx.restore();
+  },
   campusGate(ctx){
     const gw=3.4*U, gx=this.gateX()-cam.x;
     if(gx-gw>W+80||gx+gw<-80)return;
@@ -1716,10 +2047,10 @@ const level={
     ctx.strokeStyle='#ffd07a';ctx.lineWidth=1.5*S;
     rr(ctx,-qw/2+2.1*S,qy+2.1*S,qw-4.2*S,qh-4.2*S,2.8*S);ctx.stroke();
     ctx.fillStyle='#ffe7b4';
-    ctx.font='900 '+Math.max(13,15.4*S)+'px "Songti SC","STSong",ui-serif,serif';
+    ctx.font='800 '+Math.max(13,16.2*S)+'px "Avenir Next",ui-serif,Georgia,serif';
     ctx.textAlign='center';ctx.textBaseline='middle';
-    const cw=qw/4.5;
-    ['武','汉','理','工'].forEach((c,i)=>ctx.fillText(c,(i-1.5)*cw,qy+qh*.54));
+    const cw=qw/4.55;
+    ['W','T','U'].forEach((c,i)=>ctx.fillText(c,(i-1)*cw,qy+qh*.54));
     ctx.textAlign='start';ctx.textBaseline='alphabetic';
 
     /* 两盏红灯笼，挂在梁端，轻轻摇 */
@@ -2473,10 +2804,10 @@ function drawFriendArt(ctx,o){
     /* 中分 */
     ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1.1;
     ctx.beginPath();ctx.moveTo(0,-113);ctx.lineTo(0,-104.4);ctx.stroke();
-    /* 两侧发尾 */
+    /* 两侧发尾搭到肩上（齐肩短发） */
     [[-1],[1]].forEach(([s])=>{
       ctx.fillStyle=P.hair;
-      ctx.beginPath();ctx.ellipse(s*13.6,-88,4.4,9.6,s*.14,0,TAU);ctx.fill();
+      ctx.beginPath();ctx.ellipse(s*13.7,-87,4.7,11.2,s*.13,0,TAU);ctx.fill();
     });
   }else{
     ctx.beginPath();ctx.moveTo(-14.8,-98);
@@ -2485,10 +2816,21 @@ function drawFriendArt(ctx,o){
     ctx.quadraticCurveTo(9,-106,0,-105.4);
     ctx.quadraticCurveTo(-9,-106,-14.8,-98);
     ctx.closePath();ctx.fill();
-    /* 后脑发髻 */
-    ctx.beginPath();ctx.arc(13.2,-107.5,7.2,0,TAU);ctx.fill();
-    ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=1.2;
-    ctx.beginPath();ctx.arc(13.2,-107.5,4.4,.4,3.2);ctx.stroke();
+    /* 马尾在后面：只露出甩到肩后的那一段（底面同色，跟后脑接得上） */
+    ctx.fillStyle=P.hair;
+    ctx.beginPath();
+    ctx.moveTo(8.6,-110.8);
+    ctx.bezierCurveTo(19.8,-113.2,26.4,-104.2,25.4,-94.2);
+    ctx.bezierCurveTo(24.6,-85.8,21.4,-80.2,18.2,-76.8);
+    ctx.quadraticCurveTo(15.2,-74.6,13.2,-77.6);
+    ctx.bezierCurveTo(17.2,-83.6,19.2,-90.6,17.8,-97.8);
+    ctx.bezierCurveTo(16.6,-103.8,12,-107.6,8.6,-110.8);
+    ctx.closePath();ctx.fill();
+    /* 扎辫子的发绳，露在耳后一点点 */
+    ctx.strokeStyle='#f0a23c';ctx.lineWidth=1.7;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(11.4,-108.6);ctx.lineTo(16.6,-103.6);ctx.stroke();
+
+    /* 耳前的两缕 */
     [[-1],[1]].forEach(([s])=>{
       ctx.fillStyle=P.hair;
       ctx.beginPath();ctx.ellipse(s*13.4,-90,3.6,7.6,s*.12,0,TAU);ctx.fill();
@@ -2781,10 +3123,16 @@ function collectCoin(c){
   cat.cheer();
   if(coins===1)cat.speak('第一枚！大宝埋的',1.9);
   if(coins%4===0)cat.speak(pick(['喵！','这枚归你','收到 '+coins+' 枚']),1.4);
+  if(coins===5)cat.speak('五枚！寿星手速可以',1.8);
+  if(coins===12)cat.speak('这条道是我铺的，随便捡',1.9);
+  if(coins===17)cat.speak('别慌，蛋糕不会跑',1.7);
+  if(coins===25)cat.speak('25 枚…你已经比大宝努力了',2.0);
+  if(coins===33)cat.speak('闻到奶油味了吗',1.9);
   if(coins===7)toast('叮！7 / 42，手感来了 ✦');
   if(coins===21)toast('21 / 42，半程啦！');
   if(coins===35)toast('35 / 42，还差 7 枚，问号砖里还有！');
   if(coins===38)toast('38 / 42 · 记得去顶问号砖，每块都藏着金币',2600);
+  if(coins===40)cat.speak('还差 2 枚！许愿词想好了吗',2.2);
   if(coins>=42&&STATE==='play'){
     Audio.stopBGM();cam.shake=14;elapsed=Math.round((performance.now()-startedAt)/1000);
     for(let i=0;i<10;i++)setTimeout(()=>skyFw(1.1),i*100);
@@ -2804,7 +3152,7 @@ function supplyCoins(){
   }
   Audio.sfx('power');if(navigator.vibrate)navigator.vibrate([10,40,10]);
   FX.ring(player.x+player.w/2,player.y+player.h/2,'#ffd76a',130*S);
-  {const p=skySpot(.5);FX.firework(p.x,p.y,'heart');}
+  skyFw(.5,'heart');
   toast('还差 '+need+' 枚？从心猫把漏掉的都叼回来了 🐾',2800);
   cat.speak('喵！都在这儿',2.6);
 }
@@ -2872,6 +3220,7 @@ function update(dt){
   FX.update(dt);
   if(cam.shake>0)cam.shake=Math.max(0,cam.shake-dt*26);
   if(STATE==='countdown')cat.update(dt);
+  if(STATE==='roof')roofUpdate(dt);
   if(STATE!=='play')return;
   elapsed=Math.round((performance.now()-startedAt)/1000);
   level.update(dt);player.update(dt,level);cat.update(dt);updateNpcs(dt);updatePickups();
@@ -2886,9 +3235,507 @@ function update(dt){
     player._supplied=true;setTimeout(()=>{if(STATE==='play'&&coins<42)supplyCoins();},650);
   }
 }
+/* ============================================================
+   Roof —— 升升公寓 6 楼天台：两个主角并排坐在天台边，
+   头顶是武汉的夜空，手边是两罐啤酒
+   ============================================================ */
+const ROOF={t:0,raise:0,line:0,starA:0,starX:0,starY:0,starT:3.2};
+/* 天台上单给俩人换一身亮色：夜里深蓝深灰容易糊成一块剪影。
+   陈从心穿哆啦A梦蓝，大宝穿天蓝，同一色系深浅分明 */
+const ROOF_TOP={
+  A:{c:'#8fd8ff',cD:'#57a9d6',rim:'rgba(232,244,255,.32)'},
+  B:{c:'#00a2e6',cD:'#0077b6',rim:'rgba(206,238,255,.3)'}
+};
+const ROOF_LINES=[
+  '陈从心：这四年，天台是我最舍不得的地方。',
+  '大宝：那以后每年都上来一次，我陪你。',
+  '陈从心：说好了啊，不许拿“忙”当借口。',
+  '大宝：啤酒管够，话也管够。',
+  '陈从心：楼下小卖部的老板，还认得我们俩。',
+  '大宝：以后不管走多远，抬头都是同一片天。'
+];
+function roofK(){return clamp(Math.min(W,H*1.05)/520,.62,1.3);}
+function roofGeom(){
+  const k=roofK();
+  const hz=H*(H<520?.685:.60);            /* 横屏把台沿抬高，人物才露在卡片上方 */
+  return {k,hz,ks:k*clamp(W/650,1.32,1.85),sitY:hz-1.4*k};
+}
+function roofUpdate(dt){
+  ROOF.t+=dt;
+  if(ROOF.raise>0)ROOF.raise=Math.max(0,ROOF.raise-dt*1.7);
+  ROOF.starT-=dt;
+  if(ROOF.starT<=0){
+    ROOF.starT=rand(5.5,9.5);ROOF.starA=1;
+    ROOF.starX=rand(W*.06,W*.62);ROOF.starY=rand(H*.05,H*.18);
+  }
+  if(ROOF.starA>0)ROOF.starA=Math.max(0,ROOF.starA-dt*.85);
+}
+function roofClink(){
+  if(STATE!=='roof')return;
+  ROOF.raise=1;
+  Audio.sfx('clink');
+  const G=roofGeom(),cx=W*.5,cy=G.sitY-58*G.ks;
+  FX.burst(cx,cy,'#ffe9b4',18,{min:40,max:150,g:80,size:4.6*G.k,lifeMin:.35,lifeMax:.8,type:'sparkle',drag:.93});
+  FX.burst(cx,cy,'#fffdf4',9,{min:20,max:80,g:70,size:3.2*G.k,lifeMin:.25,lifeMax:.55,type:'sparkle',drag:.94});
+  const el=document.getElementById('roofLine');
+  if(el){
+    el.textContent=ROOF_LINES[ROOF.line++%ROOF_LINES.length];
+    el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');
+  }
+}
+/* 啤酒罐 */
+function beerCan(ctx,x,y,k,rot){
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);
+  const w=7.4*k,h=14*k;
+  ctx.fillStyle='#141830';
+  rr(ctx,-w/2-1.2*k,-h/2-1.2*k,w+2.4*k,h+2.4*k,2.6*k);ctx.fill();
+  const cg=ctx.createLinearGradient(-w/2,0,w/2,0);
+  cg.addColorStop(0,'#a9741f');cg.addColorStop(.4,'#ffdb74');cg.addColorStop(1,'#b07d22');
+  ctx.fillStyle=cg;rr(ctx,-w/2,-h/2,w,h,2*k);ctx.fill();
+  ctx.fillStyle='#fff6da';ctx.fillRect(-w/2,-h/2+2.2*k,w,1.4*k);
+  ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillRect(-w/2+.5*k,-h/2+4*k,1.1*k,h-7*k);
+  ctx.fillStyle='#7d5514';rr(ctx,-w/2,h/2-3*k,w,2.2*k,1*k);ctx.fill();
+  ctx.restore();
+}
+/* 天台上的猫（背影，蹲在墙沿上） */
+function roofCat(ctx,x,y,k,t){
+  ctx.save();ctx.translate(x,y);
+  ctx.translate(0,Math.sin(t*1.1)*.8*k);
+  /* 影子 */
+  ctx.fillStyle='rgba(4,6,18,.34)';
+  ctx.beginPath();ctx.ellipse(0,.8*k,8*k,2.4*k,0,0,TAU);ctx.fill();
+  /* 身体 */
+  ctx.fillStyle='#efe9dc';
+  ctx.beginPath();ctx.ellipse(0,-7.6*k,6.4*k,7.8*k,0,0,TAU);ctx.fill();
+  /* 头 */
+  ctx.beginPath();ctx.arc(0,-15.4*k,4.6*k,0,TAU);ctx.fill();
+  /* 耳朵 */
+  [[-1],[1]].forEach(([s2])=>{
+    ctx.beginPath();
+    ctx.moveTo(s2*4.2*k,-18.2*k);ctx.lineTo(s2*3.4*k,-23*k);ctx.lineTo(s2*.5*k,-19.4*k);
+    ctx.closePath();ctx.fill();
+  });
+  /* 尾巴：往左侧卷起来 */
+  ctx.strokeStyle='#efe9dc';ctx.lineWidth=2.2*k;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-5.4*k,-3.4*k);
+  ctx.quadraticCurveTo(-11*k,-3*k,-10*k,-9.6*k+Math.sin(t*1.7)*1.4*k);
+  ctx.stroke();
+  /* 后脑的橘色小块 */
+  ctx.fillStyle='rgba(232,164,78,.92)';
+  ctx.beginPath();ctx.ellipse(0,-19*k,2.9*k,1.6*k,0,0,TAU);ctx.fill();
+  /* 月光勾边 */
+  ctx.strokeStyle='rgba(186,204,255,.55)';ctx.lineWidth=1.05*k;
+  ctx.beginPath();ctx.arc(0,-15.4*k,4.7*k,Math.PI*1.06,Math.PI*1.94);ctx.stroke();
+  ctx.beginPath();ctx.ellipse(0,-7.6*k,6.5*k,7.9*k,0,Math.PI*1.06,Math.PI*1.94);ctx.stroke();
+  ctx.restore();
+}
+/* 坐在天台边的人（背影） */
+function roofSitter(ctx,x,y,who,k,t,raise){
+  const P=FR[who], B=who==='B', T=ROOF_TOP[who];
+  const sway=Math.sin(t*1.25+(B?0:1.7))*1.1*k;
+  const lean=(B?1:-1)*.03+Math.sin(t*.62+(B?0:2))*.01;
+  ctx.save();ctx.translate(x,y);
+
+  /* 影子 */
+  ctx.fillStyle='rgba(4,6,18,.42)';
+  ctx.beginPath();ctx.ellipse(0,1.2*k,22*k,4*k,0,0,TAU);ctx.fill();
+
+  ctx.translate(0,sway);ctx.rotate(lean);
+
+  const bw=(B?20:19)*k, bh=46*k;
+  const sw=bw*1.12;                      /* 肩宽 */
+
+  /* 脖子 */
+  ctx.fillStyle=P.skinD;
+  ctx.fillRect(-3.2*k,-bh*1.04,6.4*k,10*k);
+
+  /* 身体：肩宽腰窄 */
+  const bg=ctx.createLinearGradient(0,-bh,0,2*k);
+  bg.addColorStop(0,T.c);bg.addColorStop(.58,T.cD);bg.addColorStop(1,T.cD);
+  ctx.fillStyle=bg;
+  ctx.beginPath();
+  ctx.moveTo(-bw*.86,-1.2*k);
+  ctx.lineTo(-bw*.98,-bh*.34);
+  ctx.quadraticCurveTo(-sw*1.02,-bh*.78,-sw*.78,-bh*.92);
+  ctx.lineTo(-bw*.34,-bh*1.0);
+  ctx.quadraticCurveTo(0,-bh*1.04,bw*.34,-bh*1.0);
+  ctx.lineTo(sw*.78,-bh*.92);
+  ctx.quadraticCurveTo(sw*1.02,-bh*.78,bw*.98,-bh*.34);
+  ctx.lineTo(bw*.86,-1.2*k);
+  ctx.closePath();ctx.fill();
+  /* 夜色压一层，亮衣服也不会亮得像打了补光 */
+  ctx.fillStyle='rgba(12,16,44,.11)';ctx.fill();
+  /* 布面高光：从左肩斜下的一道，衣服才有厚度 */
+  const hg=ctx.createLinearGradient(-sw*.7,-bh*.92,sw*.2,-bh*.3);
+  hg.addColorStop(0,'rgba(255,255,255,.17)');
+  hg.addColorStop(.55,'rgba(255,255,255,.04)');
+  hg.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=hg;ctx.fill();
+
+  /* 背中线的一道暗影，避免看起来像一块布 */
+  ctx.strokeStyle='rgba(0,0,0,.16)';ctx.lineWidth=6*k;
+  ctx.beginPath();ctx.moveTo(0,-bh*.8);ctx.lineTo(0,-bh*.06);ctx.stroke();
+
+  /* 肩线：头顶彩灯的暖光 + 月光 */
+  ctx.strokeStyle=T.rim;ctx.lineWidth=2.1*k;
+  ctx.beginPath();
+  ctx.moveTo(-sw*.82,-bh*.94);
+  ctx.quadraticCurveTo(0,-bh*1.06,sw*.82,-bh*.94);
+  ctx.stroke();
+  ctx.strokeStyle='rgba(176,196,255,.26)';ctx.lineWidth=1.2*k;ctx.stroke();
+
+  /* 后领 */
+  if(B){
+    ctx.fillStyle='rgba(0,0,0,.28)';
+    ctx.beginPath();ctx.ellipse(0,-bh*.96,bw*.42,bh*.1,0,0,TAU);ctx.fill();
+  }
+
+  /* 头 */
+  const hr=(B?10.6:10.1)*k, hy=-bh*1.06-hr*.9;
+  ctx.fillStyle=P.hair;
+  ctx.beginPath();ctx.ellipse(0,hy,hr,hr*(B?1.04:.96),0,0,TAU);ctx.fill();
+  /* ---------- 发型（背影）：大宝齐肩短发，陈从心马尾 ---------- */
+  if(B){
+    /* 马尾：头发贴着头往后梳，颈后一小撮碎发，辫子从颈后垂下来 */
+    ctx.fillStyle=P.hair;
+    ctx.beginPath();
+    ctx.moveTo(-hr*.9,hy+hr*.06);
+    ctx.quadraticCurveTo(0,hy+hr*.84,hr*.9,hy+hr*.06);
+    ctx.quadraticCurveTo(hr*.5,hy+hr*.42,0,hy+hr*.48);
+    ctx.quadraticCurveTo(-hr*.5,hy+hr*.42,-hr*.9,hy+hr*.06);
+    ctx.closePath();ctx.fill();
+
+    const tieY=hy+hr*.5, sw2=Math.sin(t*1.15)*1.1*k;
+    /* 束起来的地方鼓一小块 */
+    ctx.fillStyle='#241d1b';
+    ctx.beginPath();ctx.ellipse(0,tieY-hr*.04,hr*.44,hr*.28,0,0,TAU);ctx.fill();
+    /* 马尾：上段贴着背，下段往外摆，末梢收细 */
+    const tg=ctx.createLinearGradient(0,tieY,0,tieY+hr*2.5);
+    tg.addColorStop(0,'#2f2724');tg.addColorStop(.45,'#1c1615');tg.addColorStop(1,'#130f0e');
+    ctx.fillStyle=tg;
+    ctx.beginPath();
+    ctx.moveTo(-hr*.34,tieY-hr*.02);
+    ctx.bezierCurveTo(-hr*.84+sw2*.5,tieY+hr*.66,-hr*.78+sw2,tieY+hr*1.42,-hr*.5+sw2*1.2,tieY+hr*2.12);
+    ctx.quadraticCurveTo(-hr*.1+sw2*1.4,tieY+hr*2.44,hr*.24+sw2*1.2,tieY+hr*2.04);
+    ctx.bezierCurveTo(hr*.5+sw2*.8,tieY+hr*1.44,hr*.52+sw2*.4,tieY+hr*.66,hr*.3,tieY-hr*.02);
+    ctx.closePath();ctx.fill();
+    /* 辫子跟衣服之间留一线暗边 */
+    ctx.strokeStyle='rgba(6,8,20,.5)';ctx.lineWidth=1.4*k;ctx.stroke();
+    /* 辫子上的一道亮光，夜里不至于成一截黑棍子 */
+    ctx.strokeStyle='rgba(214,226,255,.15)';ctx.lineWidth=1.4*k;ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.moveTo(-hr*.3+sw2*.4,tieY+hr*.3);
+    ctx.quadraticCurveTo(-hr*.46+sw2,tieY+hr*1.2,-hr*.2+sw2*1.1,tieY+hr*1.9);
+    ctx.stroke();
+    /* 发绳 */
+    ctx.strokeStyle='#f0a23c';ctx.lineWidth=2.2*k;
+    ctx.beginPath();ctx.moveTo(-hr*.34,tieY);ctx.lineTo(hr*.34,tieY);ctx.stroke();
+  }else{
+    /* 齐肩短发：头顶分开，两侧顺下来搭到肩上，发尾收进去 */
+    const bob=ctx.createLinearGradient(0,hy-hr,0,hy+hr*1.85);
+    bob.addColorStop(0,'#332a27');bob.addColorStop(.42,P.hair);bob.addColorStop(1,'#161110');
+    ctx.fillStyle=bob;
+    ctx.beginPath();
+    ctx.moveTo(0,hy-hr*1.02);
+    ctx.bezierCurveTo(-hr*.88,hy-hr*1.0,-hr*1.14,hy-hr*.18,-hr*1.08,hy+hr*.66);
+    ctx.bezierCurveTo(-hr*1.04,hy+hr*1.2,-hr*.98,hy+hr*1.56,-hr*.86,hy+hr*1.72);
+    ctx.quadraticCurveTo(-hr*.52,hy+hr*1.92,-hr*.2,hy+hr*1.7);
+    ctx.quadraticCurveTo(0,hy+hr*1.6,hr*.2,hy+hr*1.7);
+    ctx.quadraticCurveTo(hr*.52,hy+hr*1.92,hr*.86,hy+hr*1.72);
+    ctx.bezierCurveTo(hr*.98,hy+hr*1.56,hr*1.04,hy+hr*1.2,hr*1.08,hy+hr*.66);
+    ctx.bezierCurveTo(hr*1.14,hy-hr*.18,hr*.88,hy-hr*1.0,0,hy-hr*1.02);
+    ctx.closePath();
+    ctx.fill();
+    /* 跟衣服之间留一线暗边，不然头发和衣服糊成一块 */
+    ctx.strokeStyle='rgba(6,8,20,.55)';ctx.lineWidth=1.6*k;ctx.stroke();
+    /* 头顶的一线月光：两头淡出，别画成一根发箍 */
+    const cg=ctx.createLinearGradient(-hr*1.0,hy-hr*.5,hr*.7,hy-hr*.95);
+    cg.addColorStop(0,'rgba(208,222,255,0)');
+    cg.addColorStop(.45,'rgba(212,226,255,.2)');
+    cg.addColorStop(1,'rgba(212,226,255,0)');
+    ctx.strokeStyle=cg;ctx.lineWidth=1.5*k;
+    ctx.beginPath();
+    ctx.moveTo(-hr*.8,hy-hr*.36);
+    ctx.quadraticCurveTo(-hr*.3,hy-hr*1.0,hr*.5,hy-hr*.78);
+    ctx.stroke();
+  }
+  /* 头顶柔光：用渐变，别留一个硬边灰点 */
+  const hgl=ctx.createRadialGradient(-hr*.3,hy-hr*.52,0,-hr*.3,hy-hr*.52,hr*.78);
+  hgl.addColorStop(0,'rgba(198,214,255,.16)');
+  hgl.addColorStop(.5,'rgba(198,214,255,.06)');
+  hgl.addColorStop(1,'rgba(198,214,255,0)');
+  ctx.fillStyle=hgl;
+  ctx.beginPath();ctx.arc(-hr*.3,hy-hr*.52,hr*.78,0,TAU);ctx.fill();
+
+  if(B){
+    /* 左边那一撮白头发：细长的一缕，不是一块白斑 */
+    const wg=ctx.createLinearGradient(-hr*1.1,hy-hr*.8,-hr*.4,hy+hr*.6);
+    wg.addColorStop(0,'rgba(255,253,248,0)');
+    wg.addColorStop(.42,'rgba(255,253,248,.88)');
+    wg.addColorStop(.78,'rgba(252,248,240,.6)');
+    wg.addColorStop(1,'rgba(252,248,240,0)');
+    ctx.strokeStyle=wg;ctx.lineCap='round';
+    ctx.lineWidth=1.9*k;
+    ctx.beginPath();
+    ctx.moveTo(-hr*.42,hy-hr*.8);
+    ctx.quadraticCurveTo(-hr*.82,hy-hr*.2,-hr*.66,hy+hr*.5);
+    ctx.stroke();
+    /* 再补一根更细的，像挑染而不是贴了一条胶带 */
+    ctx.lineWidth=1.15*k;
+    ctx.beginPath();
+    ctx.moveTo(-hr*.2,hy-hr*.84);
+    ctx.quadraticCurveTo(-hr*.6,hy-hr*.26,-hr*.46,hy+hr*.34);
+    ctx.stroke();
+  }
+  /* 头轮廓的月光 */
+  ctx.strokeStyle='rgba(206,220,255,.3)';ctx.lineWidth=1.2*k;
+  ctx.beginPath();ctx.ellipse(0,hy,hr*.99,hr*(B?1.03:.95),0,Math.PI*1.06,Math.PI*1.9);ctx.stroke();
+
+  /* 内侧手臂：举罐子 */
+  const sgn=B?1:-1;
+  const shX=sgn*sw*.72, shY=-bh*.88;
+  const handX=sgn*(bw*1.02+2*k), handY=-bh*.58-raise*12*k;
+  const arm=()=>{
+    ctx.beginPath();ctx.moveTo(shX,shY);
+    ctx.quadraticCurveTo(sgn*bw*1.3,-bh*.7,handX,handY);
+  };
+  ctx.strokeStyle='rgba(4,6,18,.55)';ctx.lineWidth=8.6*k;ctx.lineCap='round';arm();ctx.stroke();
+  ctx.strokeStyle=T.cD;ctx.lineWidth=6.4*k;arm();ctx.stroke();
+  ctx.strokeStyle='rgba(255,200,148,.34)';ctx.lineWidth=1.4*k;arm();ctx.stroke();
+  /* 手 */
+  ctx.fillStyle=P.skin;ctx.strokeStyle='rgba(4,6,18,.5)';ctx.lineWidth=1.1*k;
+  ctx.beginPath();ctx.arc(handX,handY,3.1*k,0,TAU);ctx.fill();ctx.stroke();
+  /* 罐子 */
+  beerCan(ctx,handX+sgn*1.5*k,handY-9*k,k,sgn*(-.2)-raise*.16);
+
+  /* 外侧手臂搭在墙沿 */
+  const oshX=-sgn*sw*.76, oshY=-bh*.86, ohX=-sgn*bw*1.06, ohY=-2.4*k;
+  const arm2=()=>{
+    ctx.beginPath();ctx.moveTo(oshX,oshY);
+    ctx.quadraticCurveTo(-sgn*bw*1.3,-bh*.44,ohX,ohY);
+  };
+  ctx.strokeStyle='rgba(4,6,18,.55)';ctx.lineWidth=8.2*k;arm2();ctx.stroke();
+  ctx.strokeStyle=T.cD;ctx.lineWidth=6*k;arm2();ctx.stroke();
+  ctx.fillStyle=P.skin;ctx.strokeStyle='rgba(4,6,18,.5)';ctx.lineWidth=1.1*k;
+  ctx.beginPath();ctx.arc(ohX,-1.6*k,2.9*k,0,TAU);ctx.fill();ctx.stroke();
+
+  ctx.restore();
+}
+function drawRoof(ctx,t){
+  const k=roofK();
+  const hz=H*(H<520?.685:.60), wallH=clamp(H*.082,38,76), wallBot=hz+wallH;
+  const cityY=H*.465;
+  const rnd=i=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);};
+
+  /* ---------- 夜空 ---------- */
+  let g=ctx.createLinearGradient(0,0,0,hz);
+  g.addColorStop(0,'#05081c');g.addColorStop(.34,'#101740');
+  g.addColorStop(.62,'#2a2756');g.addColorStop(.84,'#5a4060');g.addColorStop(1,'#8a5a58');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,hz+1);
+
+  /* 银河 */
+  ctx.save();ctx.translate(W*.5,hz*.5);ctx.rotate(-.4);
+  const mg=ctx.createLinearGradient(0,-H*.1,0,H*.1);
+  mg.addColorStop(0,'rgba(186,196,255,0)');
+  mg.addColorStop(.5,'rgba(190,200,255,.12)');
+  mg.addColorStop(1,'rgba(186,196,255,0)');
+  ctx.fillStyle=mg;ctx.fillRect(-W,-H*.09,W*2,H*.18);ctx.restore();
+
+  /* 星星 */
+  const N=Math.min(160,Math.round(W*.30));
+  for(let i=0;i<N;i++){
+    const x=rnd(i*3.1)*W, y=rnd(i*7.7)*cityY*.95;
+    const tw=.35+.65*(.5+.5*Math.sin(t*(1.0+rnd(i*2.3)*1.7)+i*1.7));
+    ctx.globalAlpha=.22+tw*.72;
+    ctx.fillStyle=i%17===0?'#ffe9c0':'#eef2ff';
+    ctx.beginPath();ctx.arc(x,y,(rnd(i*5.3)*1.4+.45)*clamp(k,.7,1.05),0,TAU);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+
+  /* 流星 */
+  if(ROOF.starA>0){
+    const p=1-ROOF.starA, sx=ROOF.starX+p*W*.26, sy=ROOF.starY+p*H*.12;
+    const tx=sx-86*k, ty=sy-36*k;
+    const sg=ctx.createLinearGradient(tx,ty,sx,sy);
+    sg.addColorStop(0,'rgba(255,248,224,0)');
+    sg.addColorStop(1,'rgba(255,250,232,'+(ROOF.starA*.95)+')');
+    ctx.strokeStyle=sg;ctx.lineWidth=2.2*k;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(sx,sy);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,'+(ROOF.starA*.9)+')';
+    ctx.beginPath();ctx.arc(sx,sy,1.9*k,0,TAU);ctx.fill();
+  }
+
+  /* 月亮：放左边，避开顶部提示条 */
+  const mx=W*.17, my=H*.115, mr=clamp(Math.min(W,H)*.042,14,38);
+  const halo=ctx.createRadialGradient(mx,my,mr*.7,mx,my,mr*4.6);
+  halo.addColorStop(0,'rgba(255,244,206,.28)');halo.addColorStop(1,'rgba(255,244,206,0)');
+  ctx.fillStyle=halo;ctx.beginPath();ctx.arc(mx,my,mr*4.6,0,TAU);ctx.fill();
+  ctx.fillStyle='#fff4d2';ctx.beginPath();ctx.arc(mx,my,mr,0,TAU);ctx.fill();
+  ctx.fillStyle='rgba(226,212,174,.45)';
+  ctx.beginPath();ctx.arc(mx-mr*.3,my-mr*.22,mr*.16,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(mx+mr*.26,my+mr*.3,mr*.11,0,TAU);ctx.fill();
+
+  /* ---------- 远处的城市 ---------- */
+  function skyline(seed,count,baseY,maxH,col,winA){
+    const u=clamp(k,.7,1);
+    for(let i=0;i<count;i++){
+      const bw=W/count*(.5+rnd(seed+i*2.7)*.8);
+      const bx=(i/count)*W+rnd(seed+i*3.3)*(W/count)*.35;
+      const bh=maxH*(.24+rnd(seed+i*4.9)*.76);
+      ctx.fillStyle=col;ctx.fillRect(bx,baseY-bh,bw,bh);
+      const cols=Math.max(1,Math.floor(bw/(9*u))), rows=Math.max(1,Math.floor(bh/(10*u)));
+      for(let cx2=0;cx2<cols;cx2++)for(let ry=0;ry<rows;ry++){
+        if(rnd(seed+i*31+cx2*7+ry*13)<.42)continue;
+        ctx.globalAlpha=winA*(.45+rnd(i*3+cx2+ry*5)*.55);
+        ctx.fillStyle='#ffd79a';
+        ctx.fillRect(bx+3*u+cx2*9*u,baseY-bh+4+ry*10*u,2.2,3);
+      }
+      ctx.globalAlpha=1;
+    }
+  }
+  skyline(7,Math.round(W/34),hz,H*.052,'#1b2350',.5);
+  skyline(31,Math.round(W/42),hz,H*.082,'#121838',.75);
+
+  /* 江上的桥（剪影） */
+  (function bridge(){
+    const by=hz-H*.026, x0=W*.04, x1=W*.40, u=clamp(k,.7,1);
+    ctx.strokeStyle='#0d1330';ctx.lineWidth=3.2*u;
+    ctx.beginPath();ctx.moveTo(x0,by);ctx.lineTo(x1,by);ctx.stroke();
+    [.18,.36].forEach(f=>{
+      const px=x0+(x1-x0)*f, top=by-H*.058;
+      ctx.fillStyle='#0d1330';ctx.fillRect(px-2.2*u,top,4.4*u,by-top);
+      ctx.strokeStyle='rgba(13,19,48,.9)';ctx.lineWidth=1.1;
+      for(let s=1;s<=4;s++){
+        const q=s/4.6;
+        ctx.beginPath();ctx.moveTo(px,top+2);ctx.lineTo(px-(x1-x0)*q*.5,by);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(px,top+2);ctx.lineTo(px+(x1-x0)*q*.5,by);ctx.stroke();
+      }
+      ctx.fillStyle='rgba(255,220,150,.85)';
+      ctx.beginPath();ctx.arc(px,top,1.5,0,TAU);ctx.fill();
+    });
+    for(let i=0;i<9;i++){
+      const px=x0+(x1-x0)*(i/8);
+      ctx.fillStyle='rgba(255,226,168,'+(.35+.35*Math.sin(t*2+i))+')';
+      ctx.beginPath();ctx.arc(px,by+.6,1,0,TAU);ctx.fill();
+    }
+  })();
+
+  /* 江面反光 */
+  const wg2=ctx.createLinearGradient(0,hz-H*.03,0,hz);
+  wg2.addColorStop(0,'rgba(255,214,160,.10)');wg2.addColorStop(1,'rgba(255,214,160,0)');
+  ctx.fillStyle=wg2;ctx.fillRect(0,hz-H*.03,W,H*.03);
+
+  /* ---------- 小彩灯 ---------- */
+  (function lights(){
+    const y0=H*.225, sag=H*.05;
+    const pts=[];
+    for(let i=0;i<=26;i++){
+      const p=i/26;
+      pts.push([p*W, y0+Math.sin(p*Math.PI)*sag+Math.sin(p*3.1+t*.5)*1.1*k]);
+    }
+    ctx.strokeStyle='rgba(255,235,200,.26)';ctx.lineWidth=1.1;
+    ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+    const cols=['#ffd88a','#ffb0a0','#a8d8ff','#c8f0b0','#ffe9a8'];
+    pts.forEach((p,i)=>{
+      if(i%2)return;
+      const a=.55+.45*Math.sin(t*1.7+i*.9);
+      const c=cols[(i/2)%cols.length];
+      ctx.globalAlpha=a*.45;
+      const gg=ctx.createRadialGradient(p[0],p[1],0,p[0],p[1],7*k);
+      gg.addColorStop(0,c);gg.addColorStop(1,'rgba(255,220,160,0)');
+      ctx.fillStyle=gg;ctx.beginPath();ctx.arc(p[0],p[1],7*k,0,TAU);ctx.fill();
+      ctx.globalAlpha=1;
+      ctx.fillStyle=c;ctx.beginPath();ctx.arc(p[0],p[1],2*k,0,TAU);ctx.fill();
+    });
+  })();
+
+  const sitYFixed=hz-1.4*k;
+  /* ---------- 天台矮墙 ---------- */
+  const wgd=ctx.createLinearGradient(0,hz,0,wallBot);
+  wgd.addColorStop(0,'#5a5878');wgd.addColorStop(.2,'#46445f');wgd.addColorStop(1,'#262540');
+  ctx.fillStyle=wgd;ctx.fillRect(0,hz,W,wallH+1);
+  ctx.fillStyle='#7d7a99';ctx.fillRect(0,hz-3.2*k,W,4.4*k);
+  ctx.fillStyle='rgba(232,238,255,.34)';ctx.fillRect(0,hz-3.2*k,W,1.2*k);
+  ctx.fillStyle='rgba(10,12,26,.22)';ctx.fillRect(0,hz+1*k,W,2*k);
+  ctx.strokeStyle='rgba(8,10,24,.20)';ctx.lineWidth=1;
+  for(let y=hz+13*k;y<wallBot;y+=13*k){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  for(let x=0;x<W;x+=26*k){
+    const off=(Math.floor(x/(26*k))%2)?7*k:0;
+    ctx.beginPath();ctx.moveTo(x,hz+13*k+off);ctx.lineTo(x,wallBot);ctx.stroke();
+  }
+  ctx.fillStyle='rgba(12,14,30,.16)';
+  ctx.beginPath();ctx.ellipse(W*.18,wallBot-4*k,32*k,9*k,0,0,TAU);ctx.fill();
+
+  /* ---------- 两个主角 ---------- */
+  const ks=k*clamp(W/650,1.32,1.85);
+  const sitY=hz-1.4*k;
+  const cx=W*.5, gap=Math.min(W*.155,30*ks);
+  const kb=ks*1.25;
+  /* 中间的啤酒箱和猫（先画，人要压在它两边） */
+  (function(){
+    const by=sitY+1.4*k;
+    ctx.save();ctx.translate(cx,by);
+    ctx.fillStyle='#262a45';
+    rr(ctx,-16*kb,-11*kb,32*kb,11*kb,2.4*kb);ctx.fill();
+    ctx.fillStyle='#3d4670';rr(ctx,-16*kb,-11*kb,32*kb,3*kb,1.5*kb);ctx.fill();
+    ctx.fillStyle='#d8b25a';ctx.fillRect(-16*kb,-7.2*kb,32*kb,1.4*kb);
+    ctx.fillStyle='rgba(255,240,200,.8)';ctx.font='900 '+(5*kb)+'px '+BLESS_FONT;
+    ctx.textAlign='center';ctx.fillText('BEER',0,-3.4*kb);
+    ctx.textAlign='start';
+    ctx.restore();
+    /* 啤酒箱在两人中间 */
+  })();
+  roofCat(ctx,cx-gap-36*ks,sitY+1*k,Math.min(ks*1.05,14.5),t);
+  roofSitter(ctx,cx-gap,sitY,'B',ks,t,ROOF.raise);
+  roofSitter(ctx,cx+gap,sitY,'A',ks,t,ROOF.raise);
+
+  /* ---------- 天台地面 ---------- */
+  const fg=ctx.createLinearGradient(0,wallBot,0,H);
+  fg.addColorStop(0,'#1e1e36');fg.addColorStop(1,'#0f0f1e');
+  ctx.fillStyle=fg;ctx.fillRect(0,wallBot,W,H-wallBot);
+  ctx.strokeStyle='rgba(190,205,255,.05)';ctx.lineWidth=1;
+  for(let x=-W*.6;x<W*1.6;x+=40*k){
+    ctx.beginPath();ctx.moveTo(x,wallBot);ctx.lineTo(x+90*k,H);ctx.stroke();
+  }
+  for(let y=wallBot+20*k;y<H;y+=20*k){
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
+  }
+  const rg=ctx.createRadialGradient(W*.5,wallBot+6*k,2,W*.5,wallBot+6*k,W*.42);
+  rg.addColorStop(0,'rgba(255,224,170,.09)');rg.addColorStop(1,'rgba(255,224,170,0)');
+  ctx.fillStyle=rg;ctx.fillRect(0,wallBot,W,H-wallBot);
+
+  /* ---------- 墙上的小细节：6F 钢印、空罐、一点点旧痕 ---------- */
+  (function(){
+    /* 6F 楼号（做旧的白漆） */
+    ctx.save();
+    ctx.globalAlpha=.5;
+    ctx.fillStyle='#dfe6f7';
+    ctx.font='900 '+(12.5*k)+'px '+BLESS_FONT;
+    ctx.textAlign='left';
+    ctx.fillText('6F',W*.055,hz+wallH*.62);
+    ctx.globalAlpha=.18;
+    ctx.fillRect(W*.052,hz+wallH*.66,17*k,1.4*k);
+    ctx.restore();
+    /* 墙沿上两只空罐，跟主角手里的一样 */
+    beerCan(ctx,W*.845,sitYFixed-6.4*k,k*1.02,-.06);
+    beerCan(ctx,W*.885,sitYFixed-6.4*k,k*1.02,.1);
+  })();
+
+  /* 墙面上的一点青苔和裂缝 */
+  ctx.fillStyle='rgba(96,120,80,.14)';
+  ctx.beginPath();ctx.ellipse(W*.72,wallBot-6*k,20*k,5*k,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='rgba(8,10,24,.35)';ctx.lineWidth=1.1;
+  ctx.beginPath();ctx.moveTo(W*.30,hz+6*k);ctx.lineTo(W*.33,hz+18*k);ctx.lineTo(W*.31,hz+27*k);ctx.stroke();
+  /* 边缘压暗 */
+  const vg=ctx.createLinearGradient(0,0,0,H);
+  vg.addColorStop(0,'rgba(4,6,18,.20)');vg.addColorStop(.45,'rgba(4,6,18,0)');
+  vg.addColorStop(1,'rgba(4,6,18,.36)');
+  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+}
+
 function render(){
   SKY.render(perfTime);
-  BG.draw(sc,perfTime);
+  if(STATE==='roof')drawRoof(sc,perfTime);else BG.draw(sc,perfTime);
   gc.clearRect(0,0,W,H);
   const world=(STATE==='play'||STATE==='countdown');
   if(world){
@@ -2933,14 +3780,46 @@ window.addEventListener('keyup',e=>{
   if(e.code==='ArrowUp'||e.code==='KeyW')keyUp('up');
   if(e.code==='Space')keyUp('jump');
 });
-document.querySelectorAll('.pad .key').forEach(el=>{
-  const k=el.dataset.key;
+/* 左手：按下就走，手指不用抬起、在左右两键之间滑动也能换方向（老玩家手感） */
+const movePad=$('movePad');
+let moveId=null,moveDir=null;
+function paintDir(){
+  movePad.querySelectorAll('.key').forEach(el=>el.classList.toggle('press',el.dataset.key===moveDir));
+}
+function setDir(d){
+  if(d===moveDir)return;
+  if(moveDir)keyUp(moveDir);
+  moveDir=d;
+  if(d)keyDown(d);
+  paintDir();
+}
+function dirAt(e){
+  const r=movePad.getBoundingClientRect();
+  return e.clientX<r.left+r.width/2?'left':'right';
+}
+movePad.addEventListener('pointerdown',e=>{
+  e.preventDefault();moveId=e.pointerId;
+  try{movePad.setPointerCapture(e.pointerId);}catch(_){}
+  setDir(dirAt(e));
+});
+movePad.addEventListener('pointermove',e=>{
+  if(moveId!==e.pointerId)return;
+  e.preventDefault();setDir(dirAt(e));
+});
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>movePad.addEventListener(ev,e=>{
+  if(moveId!==e.pointerId&&ev!=='lostpointercapture')return;
+  moveId=null;setDir(null);
+}));
+movePad.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* 右手：大跳键，按住可以跳更高 */
+document.querySelectorAll('[data-key="jump"]').forEach(el=>{
   const down=e=>{
     e.preventDefault();
     if(el.setPointerCapture&&e.pointerId!==undefined){try{el.setPointerCapture(e.pointerId);}catch(_){}}
-    el.classList.add('press');keyDown(k);
+    el.classList.add('press');keyDown('jump');
   };
-  const up=e=>{if(e&&e.preventDefault)e.preventDefault();el.classList.remove('press');keyUp(k);};
+  const up=e=>{if(e&&e.preventDefault)e.preventDefault();el.classList.remove('press');keyUp('jump');};
   el.addEventListener('pointerdown',down);
   el.addEventListener('pointerup',up);
   el.addEventListener('pointercancel',up);
@@ -2956,7 +3835,7 @@ document.addEventListener('visibilitychange',()=>{
 /* 触屏设备上把键盘提示换掉 */
 if(window.matchMedia&&window.matchMedia('(hover:none)').matches){
   const h=document.querySelector('.hud-hint');
-  if(h)h.textContent='点屏幕也能跳 · 长按跳更高';
+  if(h)h.textContent='左手方向 · 右手大跳';
 }
 gmC.addEventListener('pointerdown',e=>{
   if(STATE==='play'){e.preventDefault();keyDown('jump');setTimeout(()=>keyUp('jump'),150);}
@@ -3002,8 +3881,21 @@ function enterLights(){
   STATE='lights';setScreen('lights');hud(false);Audio.stopBGM();
   $('dim').classList.add('on');$('glow').classList.remove('on');
   for(let i=0;i<6;i++)setTimeout(()=>skyFw(1),i*140);
+  /* 关灯这屏会停一会儿，让烟花慢慢放，祝福语也跟着一句句换 */
+  clearInterval(lightsFx);
+  lightsFx=setInterval(()=>{if(STATE==='lights')skyFw(.85);},1800);
 }
 let cakeFx=null;
+function enterRoof(){
+  STATE='roof';setScreen('roof');hud(false);
+  $('dim').classList.remove('on','cake');$('glow').classList.remove('on');
+  clearInterval(lightsFx);lightsFx=null;
+  ROOF.t=0;ROOF.raise=0;ROOF.line=0;
+  FX.list.length=0;FX.rings.length=0;   /* 清掉关灯那屏残留的烟花 */
+  const bl=$('bless');if(bl)bl.classList.remove('show');   /* 天台上没有烟花，祝福字幕也收起来 */
+  const el=$('roofLine');if(el)el.textContent=ROOF_LINES[0];
+  ROOF.line=1;
+}
 function enterCake(){
   STATE='cake';setScreen('cake');
   $('dim').classList.add('cake');$('glow').classList.add('on');
@@ -3029,8 +3921,9 @@ function wishDone(){
   const v=$('wishInput').value.trim();
   if(v){
     $('wishSaved').textContent='愿望已存档：'+v;
-    Audio.sfx('coin');{const p=skySpot(.5);FX.firework(p.x,p.y,'heart');}
+    Audio.sfx('coin');
     toast('愿望已收到，宇宙正在加急处理 ✦',1700);
+    skyFw(.5,'heart');
   }else toast('没许愿也没关系，心愿我们都懂～');
   setTimeout(enterBlow,v?650:320);
 }
@@ -3180,7 +4073,7 @@ function makeReport(){
   x.fillText('获得称号 · '+title,540,680);
 
   // wish
-  const wish=($('wishInput').value||'').trim()||'今年一定暴富、暴瘦、暴开心！';
+  const wish=($('wishInput').value||'').trim()||'往后暴富、暴瘦、暴开心！';
   roundRect(x,120,730,840,220,28,'rgba(255,255,255,.78)','#f0c69c');
   x.fillStyle='#e2556c';x.font='900 24px "PingFang SC",sans-serif';x.textAlign='left';
   x.fillText('✦ 今日愿望',164,782);
@@ -3249,11 +4142,14 @@ async function shareReport(){
 /* ============================================================
    Bind & boot
    ============================================================ */
-$('startBtn').addEventListener('click',()=>{Audio.init();Audio.startBGM();startCountdown();});
+$('startBtn').addEventListener('click',()=>{Audio.init();Audio.startBGM();setScreen('howto');});
+$('howtoBtn').addEventListener('click',()=>{Audio.init();startCountdown();});
 $('soundBtn').addEventListener('click',toggleSound);
 $('soundToggle').addEventListener('click',toggleSound);
 $('helpToggle').addEventListener('click',()=>toast('顶问号砖出金币+烟花；32 枚场景金币 + 10 枚问号金币 = 42 ✦',3400));
-$('lightsBtn').addEventListener('click',enterCake);
+$('lightsBtn').addEventListener('click',enterRoof);
+$('roofBtn').addEventListener('click',()=>{Audio.sfx('click');enterCake();});
+$('roofClinkBtn').addEventListener('click',roofClink);
 $('wishDoneBtn').addEventListener('click',wishDone);
 $('wishInput').addEventListener('keydown',e=>{if(e.code==='Enter'){e.preventDefault();wishDone();}});
 /* 小米/安卓软键盘：弹出时压缩蛋糕并把许愿框滚进可视区 */
