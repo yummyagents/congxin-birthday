@@ -64,7 +64,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .crest{width:66px;height:66px;margin:8px auto 12px;border-radius:50%;display:grid;place-items:center;position:relative;
   background:radial-gradient(circle at 35% 30%,#fff6e0,#ffe1b6);
   border:2px solid #ffcf9a;box-shadow:0 10px 24px rgba(214,142,92,.28),0 0 0 6px rgba(255,255,255,.6)}
-.crest b{font:900 18px/1 ui-serif,Georgia,serif;color:var(--coral-deep);letter-spacing:1px}
+.crest b{font:900 15.5px/1 ui-serif,Georgia,serif;color:var(--coral-deep);letter-spacing:.06em}
 .crest::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:1.5px dashed rgba(255,168,189,.55);animation:spin 24s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .eyebrow{font-size:10px;letter-spacing:.34em;color:var(--coral-deep);font-weight:800;margin-bottom:8px}
@@ -286,19 +286,19 @@ html.kb-open .wish{margin-top:2px}
     <section id="intro" class="screen active">
       <div class="invite">
         <div id="buntingIntro"></div>
-        <div class="crest"><b>42</b></div>
+        <div class="crest"><b>WTU</b></div>
         <p class="eyebrow">FOR 陈从心 · HAPPY BIRTHDAY</p>
         <div class="pcards">
-          <div class="pcard"><span class="avatar"><img id="avA" alt="你的大宝啊"></span>
-            <span><b>你的大宝啊</b><small>开发人 · 策划 · 熬夜改需求</small></span></div>
-          <span class="x">×</span>
           <div class="pcard"><span class="avatar"><img id="avB" alt="陈从心"></span>
             <span><b>陈从心</b><small>本局唯一主角 · 小宝</small></span></div>
+          <span class="x">×</span>
+          <div class="pcard"><span class="avatar"><img id="avA" alt="你的大宝啊"></span>
+            <span><b>你的大宝啊</b><small>开发人 · 策划</small></span></div>
         </div>
         <h1><span class="pre">超级马力欧</span><span class="main">生日大冒险</span></h1>
         <p class="sub">长江边 · 东湖旁 · 42 枚金币的祝福</p>
-        <p class="quote">这里有一个从 <b>很久很久以前</b>穿越而来的神经病灵魂，<br>准备好了吗？
-          <span class="punch">接受挑战吧！</span></p>
+        <p class="quote">这是一个从 <b>很久很久以前</b>穿越而来的神经灵魂<br>为你准备的冒险。
+          <span class="punch">准备好了吗？接受挑战吧！</span></p>
         <div class="chips"><span class="chip">🪙 42 枚金币</span><span class="chip">🕯️ 1 个愿望</span><span class="chip">🎆 满屏烟花</span></div>
         <div class="actions">
           <button class="btn primary" id="startBtn">开始冒险</button>
@@ -659,20 +659,23 @@ class Particles{
   firework(x,y,style){
     const c=['#ff4d68','#f59a12','#18b598','#3f7bff','#a24dff','#ff7aa8'][randi(0,5)];
     style=style||pick(['burst','ring','heart','willow']);
+    /* 烟花大小跟着屏幕走：手机屏窄，按桌面尺寸炸会整朵飞出屏幕只剩一圈淡影 */
+    const k=clamp(Math.min(W,H*1.2)/560,.62,1);
     if(style==='burst'){
-      this.burst(x,y,c,64,{min:90,max:300,g:18,size:7.5,type:'sparkle',lifeMin:1.05,lifeMax:1.65,drag:.955});
-      this.burst(x,y,'#fff8e0',16,{min:20,max:110,g:16,size:4.4,lifeMin:.8,lifeMax:1.2,drag:.96});
-      this.rings.push({x,y,r:8,max:rand(52,72),life:.34,color:c});
+      this.burst(x,y,c,76,{min:80*k,max:270*k,g:18,size:8*k,type:'sparkle',lifeMin:1.0,lifeMax:1.5,drag:.945});
+      this.burst(x,y,'#fff8e0',18,{min:18*k,max:100*k,g:16,size:4.8*k,lifeMin:.75,lifeMax:1.1,drag:.95});
+      this.rings.push({x,y,r:8,max:rand(46,64)*k,life:.34,color:c});
     }else if(style==='ring'){
-      for(let i=0;i<48;i++){const a=i/48*TAU;
-        this.add({x,y,vx:Math.cos(a)*230,vy:Math.sin(a)*230,life:1.35,max:1.35,size:6.4,color:c,g:10,type:'sparkle',rot:0,vr:0,drag:.992});}
+      for(let i=0;i<64;i++){const a=i/64*TAU;
+        this.add({x,y,vx:Math.cos(a)*200*k,vy:Math.sin(a)*200*k,life:1.12,max:1.12,size:6*k,color:c,g:10,type:'sparkle',rot:0,vr:0,drag:.978});}
+      this.rings.push({x,y,r:6,max:26*k,life:.26,color:'#fff8e0'});
     }else if(style==='willow'){
-      for(let i=0;i<42;i++){const a=rand(0,TAU),sp=rand(80,240);
-        this.add({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-40,life:2.2,max:2.2,size:5,color:c,g:170,type:'sparkle',rot:0,vr:0,drag:.978});}
+      for(let i=0;i<50;i++){const a=rand(0,TAU),sp=rand(70,190)*k;
+        this.add({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-34*k,life:1.85,max:1.85,size:5.2*k,color:c,g:200,type:'sparkle',rot:0,vr:0,drag:.972});}
     }else{
-      for(let i=0;i<58;i++){const a=i/58*TAU;
+      for(let i=0;i<70;i++){const a=i/70*TAU;
         const hx=16*Math.pow(Math.sin(a),3),hy=13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a);
-        this.add({x,y,vx:hx*15,vy:-hy*15,life:1.8,max:1.8,size:6,color:c,g:30,type:'sparkle',rot:0,vr:0,drag:.986});}
+        this.add({x,y,vx:hx*13.5*k,vy:-hy*13.5*k,life:1.55,max:1.55,size:6*k,color:c,g:30,type:'sparkle',rot:0,vr:0,drag:.982});}
     }
     Audio.sfx('fw');
   }
@@ -708,15 +711,16 @@ class Particles{
       const a=clamp(p.life/p.max,0,1);ctx.globalAlpha=a;ctx.fillStyle=p.color;
       const x=p.x-camX,y=p.y;
       if(p.type==='sparkle'){
-        ctx.save();
-        ctx.globalAlpha=Math.min(1,a*1.45);ctx.fillStyle=p.color;
-        ctx.globalAlpha*=.16;ctx.beginPath();ctx.arc(x,y,p.size*2.6,0,TAU);ctx.fill();
-        ctx.globalAlpha=Math.min(1,a*1.45);
+        /* 亮底上透明度一路衰减会糊成一片雾，所以前 60% 保持实色、最后才收尾 */
+        const aa=Math.min(1,a*2.4);
+        ctx.save();ctx.fillStyle=p.color;
+        ctx.globalAlpha=aa*.13;ctx.beginPath();ctx.arc(x,y,p.size*2,0,TAU);ctx.fill();
+        ctx.globalAlpha=aa;
         ctx.translate(x,y);ctx.rotate(p.rot);
-        ctx.beginPath();for(let k=0;k<8;k++){const rr=k%2?p.size*.36:p.size*1.6,an=k/8*TAU;
+        ctx.beginPath();for(let k=0;k<8;k++){const rr=k%2?p.size*.42:p.size*1.9,an=k/8*TAU;
           k?ctx.lineTo(Math.cos(an)*rr,Math.sin(an)*rr):ctx.moveTo(Math.cos(an)*rr,Math.sin(an)*rr);}
         ctx.closePath();ctx.fill();
-        ctx.fillStyle='#fffdf4';ctx.beginPath();ctx.arc(0,0,p.size*.38,0,TAU);ctx.fill();
+        ctx.fillStyle='#fffdf4';ctx.beginPath();ctx.arc(0,0,p.size*.5,0,TAU);ctx.fill();
         ctx.restore();
       }else if(p.type==='confetti'){
         ctx.save();ctx.translate(x,y);ctx.rotate(p.rot);ctx.fillRect(-p.size/2,-p.size/3,p.size,p.size*.66);ctx.restore();
@@ -744,6 +748,18 @@ class Particles{
   }
 }
 const FX=new Particles();
+/* 烟花统一放在「正上方」：竖屏手机上左右两侧的火花会被屏幕边缘裁掉、
+   或者被蛋糕/结尾卡片挡住，所以把爆点收在屏幕中轴附近的上方天空带里 */
+let skyN=0;
+function skySpot(k,vy){
+  const s=(k||1)*Math.min(W*.20,150);
+  const yMid=Math.min(Math.max(H*.19,110),H*.30);
+  /* 黄金分割轮转取点：位置看着随机，但连续几朵不会叠在一起打成一团 */
+  skyN++;
+  return {x:W*.5+(((skyN*.618)%1)*2-1)*s,
+          y:yMid+(((skyN*.372)%1)*2-1)*H*.045*(vy||1)};
+}
+function skyFw(k,style,vy){const p=skySpot(k,vy);FX.firework(p.x,p.y,style||pick(['burst','ring','heart']));}
 
 /* ============================================================
    Backdrop — candy park, tower, bridge, river, balloons, bunting
@@ -2771,7 +2787,7 @@ function collectCoin(c){
   if(coins===38)toast('38 / 42 · 记得去顶问号砖，每块都藏着金币',2600);
   if(coins>=42&&STATE==='play'){
     Audio.stopBGM();cam.shake=14;elapsed=Math.round((performance.now()-startedAt)/1000);
-    for(let i=0;i<10;i++)setTimeout(()=>FX.firework(rand(W*.08,W*.92),rand(H*.12,H*.55),pick(['burst','ring','heart'])),i*100);
+    for(let i=0;i<10;i++)setTimeout(()=>skyFw(1.1),i*100);
     toast('42 / 42 · 生日仪式开始！',2500);
     cat.speak('喵！该许愿了',2.6);
     setTimeout(enterLights,1600);
@@ -2788,7 +2804,7 @@ function supplyCoins(){
   }
   Audio.sfx('power');if(navigator.vibrate)navigator.vibrate([10,40,10]);
   FX.ring(player.x+player.w/2,player.y+player.h/2,'#ffd76a',130*S);
-  FX.firework(W*.5,H*.3,'heart');
+  {const p=skySpot(.5);FX.firework(p.x,p.y,'heart');}
   toast('还差 '+need+' 枚？从心猫把漏掉的都叼回来了 🐾',2800);
   cat.speak('喵！都在这儿',2.6);
 }
@@ -2985,7 +3001,7 @@ function startPlay(){
 function enterLights(){
   STATE='lights';setScreen('lights');hud(false);Audio.stopBGM();
   $('dim').classList.add('on');$('glow').classList.remove('on');
-  for(let i=0;i<6;i++)setTimeout(()=>FX.firework(rand(W*.1,W*.9),rand(H*.15,H*.6),pick(['burst','ring','heart'])),i*140);
+  for(let i=0;i<6;i++)setTimeout(()=>skyFw(1),i*140);
 }
 let cakeFx=null;
 function enterCake(){
@@ -2993,7 +3009,7 @@ function enterCake(){
   $('dim').classList.add('cake');$('glow').classList.add('on');
   buildCake();Audio.birthday();
   clearInterval(cakeFx);
-  cakeFx=setInterval(()=>{if(STATE==='cake')FX.firework(rand(W*.12,W*.88),rand(H*.12,H*.42),pick(['burst','heart','ring']));},700);
+  cakeFx=setInterval(()=>{if(STATE==='cake')skyFw(.9);},760);
 }
 function buildCake(){
   const cs=$('candles');cs.innerHTML='';
@@ -3013,7 +3029,7 @@ function wishDone(){
   const v=$('wishInput').value.trim();
   if(v){
     $('wishSaved').textContent='愿望已存档：'+v;
-    Audio.sfx('coin');FX.firework(W*.5,H*.24,'heart');
+    Audio.sfx('coin');{const p=skySpot(.5);FX.firework(p.x,p.y,'heart');}
     toast('愿望已收到，宇宙正在加急处理 ✦',1700);
   }else toast('没许愿也没关系，心愿我们都懂～');
   setTimeout(enterBlow,v?650:320);
@@ -3068,17 +3084,17 @@ function startFinale(){
   Audio.stopBGM();Audio.birthday();
   clearInterval(finaleTimer);
   const drop=()=>{
-    FX.firework(rand(W*.06,W*.94),rand(H*.08,H*.58),pick(['burst','ring','heart']));
-    if(Math.random()<.55)FX.firework(rand(W*.08,W*.92),rand(H*.1,H*.52),pick(['burst','heart','willow']));
+    skyFw(1.15,null,1.5);
+    if(Math.random()<.55)skyFw(1.5,pick(['burst','heart','willow']),1.7);
     if(Math.random()<.85)FX.confetti(rand(0,W),rand(H*.1,H*.5),18);
     if(Math.random()<.75){
       FX.add({x:rand(0,W),y:-24,vx:rand(-40,40),vy:rand(90,190),life:4.4,max:4.4,size:rand(15,24),
         color:'#ffd24a',g:40,type:'ingot',rot:rand(-.4,.4),vr:rand(-1.8,1.8),drag:.999});
     }
-    if(Math.random()<.5)FX.hearts(rand(W*.1,W*.9),rand(H*.3,H*.6),5);
+    if(Math.random()<.5){const p=skySpot(.7);FX.hearts(p.x,p.y+H*.14,5);}
   };
-  for(let i=0;i<14;i++)setTimeout(drop,i*80);
-  finaleTimer=setInterval(drop,300);
+  for(let i=0;i<9;i++)setTimeout(drop,i*130);
+  finaleTimer=setInterval(drop,420);
 }
 
 /* ============================================================
@@ -3330,7 +3346,7 @@ $('duoFinale').src=friendDuo();
 updateHUD();
 window.__game={get state(){return STATE;},get coins(){return coins;},get score(){return score;},get maxCombo(){return maxCombo;},
   get level(){return level;},get player(){return player;},get cat(){return cat;},collectCoin,startPlay,enterLights,enterCake,wishDone,enterBlow,blowCandle,openReport,
-  friendSprite,friendDuo,drawFriendArt,get npc(){return NPC;}};
+  friendSprite,friendDuo,drawFriendArt,get npc(){return NPC;},get fx(){return FX;},skySpot};
 requestAnimationFrame(frame);
 })();
 </script>
