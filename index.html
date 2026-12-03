@@ -267,13 +267,20 @@ html.kb-open .wish{margin-top:2px}
 /* ---------- 天台这一幕 ---------- */
 #roof{align-items:flex-end;
   padding-bottom:calc(clamp(12px,2.8vw,28px) + env(safe-area-inset-bottom,0px))}
-.roof-panel{width:min(94vw,540px);text-align:center;color:#f7eedc;
+.roof-panel{position:relative;width:min(94vw,540px);text-align:center;color:#f7eedc;
   background:linear-gradient(180deg,rgba(30,32,60,.84),rgba(14,16,36,.94));
   border:1px solid rgba(255,214,170,.24);border-radius:clamp(16px,3vw,24px);
   box-shadow:0 18px 46px rgba(2,4,16,.5),inset 0 1px 0 rgba(255,255,255,.09);
   padding:clamp(12px,2.4vw,20px) clamp(13px,3vw,24px) clamp(12px,2.2vw,17px);
   backdrop-filter:blur(12px)}
 .roof-panel .eyebrow{color:#ffc98a;letter-spacing:.26em;font-size:9.5px;font-weight:900;margin-bottom:2px}
+/* 天台上触控层是收起来的，单独给个音乐开关 */
+.roof-mute{position:absolute;top:8px;right:9px;width:28px;height:28px;padding:0;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font:900 12px/1 "PingFang SC",sans-serif;
+  color:#ffd9a8;background:rgba(255,255,255,.09);border:1px solid rgba(255,214,170,.3);
+  -webkit-tap-highlight-color:transparent;cursor:pointer;transition:transform .15s,color .2s,border-color .2s}
+.roof-mute:active{transform:scale(.9)}
+.roof-mute.off{color:rgba(255,255,255,.4);border-color:rgba(255,255,255,.15)}
 .roof-panel h2{font-size:clamp(15px,4vw,20px);letter-spacing:.06em;color:#ffeccb;margin-bottom:5px}
 .roof-hint{font-size:10px;font-weight:800;letter-spacing:.05em;color:rgba(247,238,220,.52);margin-bottom:6px}
 .roof-line{min-height:1.5em;font-size:clamp(11.5px,3.1vw,14px);font-weight:800;line-height:1.6;color:#ffe2b0;margin-bottom:10px}
@@ -451,7 +458,8 @@ html.kb-open .wish{margin-top:2px}
 
     <section id="roof" class="screen">
       <div class="roof-panel">
-        <p class="eyebrow">SIDE STORY · WTU</p>
+        <button class="roof-mute" id="roofMute" aria-label="背景音乐开关">♪</button>
+        <p class="eyebrow">SIDE STORY · WTU · ♪</p>
         <h2>升升公寓 · 6 楼天台</h2>
         <p class="roof-hint">点一下天台，可以碰个罐子 🍺</p>
         <p class="roof-line" id="roofLine">陈从心：这四年，天台是我最舍不得的地方。</p>
@@ -712,6 +720,10 @@ class Sky{
 /* ============================================================
    Audio — bright three-track BGM, birthday song, SFX
    ============================================================ */
+/* 天台背景音乐：默认用代码合成的原创曲；若想播真实录音，
+   把音频文件（mp3/m4a）放到和 index.html 同一目录，把文件名写在这里，
+   例如 'roof.mp3'。留空就用合成版。 */
+const ROOF_TRACK_URL='';
 class AudioEngine{
   constructor(){this.ctx=null;this.enabled=true;this.timer=null;this.step=0;}
   init(){
@@ -731,6 +743,42 @@ class AudioEngine{
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.14,t+.012);
     g.gain.exponentialRampToValueAtTime(.0007,t+Math.max(.04,dur));
     o.connect(g);g.connect(bus||this.sfxBus);o.start(t);o.stop(t+dur+.04);
+  }
+  /* 钢琴音色：基频 + 2/3/4 次泛音（逐级衰减、轻微失谐）+ 一记很短的击弦噪声。
+     单个 sine 听不出琴，triangle 太"笛子"，多泛音叠加才有木槌敲钢丝的实体感。 */
+  piano(midi,dur,vol,when){
+    if(!this.enabled)return;this.init();if(!this.ctx)return;
+    if(vol<=0)return;
+    const ac=this.ctx,t=when||ac.currentTime;
+    if(ac.state==='suspended')ac.resume();
+    const f=mtof(midi),bus=this.music;
+    /* 高音区泛音少、低音区泛音多；[倍频, 幅度, 失谐音分] */
+    const parts=[[1,1,0],[2.003,.30,2],[3.008,.13,-3],[4.02,.055,4],[5.04,.025,-6]];
+    for(let k=0;k<parts.length;k++){
+      const [mul,amp,cents]=parts[k];
+      const o=ac.createOscillator(),g=ac.createGain();
+      o.type='sine';o.frequency.setValueAtTime(f*mul,t);
+      if(cents)o.detune.value=cents;
+      o.connect(g);g.connect(bus);
+      /* 高次泛音衰减更快 —— 声音会随时间"变暗"，这是钢琴最像琴的地方 */
+      const life=dur*(k===0?1:1/(1+k*.85));
+      g.gain.setValueAtTime(.0001,t);
+      g.gain.linearRampToValueAtTime(vol*amp,t+.007);
+      g.gain.exponentialRampToValueAtTime(Math.max(.0003,vol*amp*.0016),t+life);
+      o.start(t);o.stop(t+life+.05);
+    }
+    /* 槌击瞬间的一声轻噪，30ms，让音头有"点"而不是慢慢浮起来 */
+    if(!this._pnBuf){
+      const n=Math.floor(ac.sampleRate*.04),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);
+      for(let j=0;j<n;j++){const q=j/n;d[j]=(Math.random()*2-1)*Math.pow(1-q,6);}
+      this._pnBuf=b;
+    }
+    const src=ac.createBufferSource();src.buffer=this._pnBuf;
+    const bp=ac.createBiquadFilter();bp.type='bandpass';
+    bp.frequency.value=Math.min(5200,f*5);bp.Q.value=.9;
+    const ng=ac.createGain();
+    ng.gain.setValueAtTime(vol*.22,t);ng.gain.exponentialRampToValueAtTime(.0005,t+.035);
+    src.connect(bp);bp.connect(ng);ng.connect(bus);src.start(t);src.stop(t+.05);
   }
   noise(dur,vol,when,cut,q){
     if(!this.enabled)return;this.init();if(!this.ctx)return;
@@ -757,6 +805,7 @@ class AudioEngine{
     else if(name==='clink'){this.tone(103,.06,'sine',.1,t);this.tone(110,.1,'sine',.06,t+.02);this.noise(.05,.05,t,4200,2.2);}
   }
   startBGM(){
+    this.stopRoof();
     if(this.timer||!this.enabled)return;this.init();if(!this.ctx)return;
     const mel=[72,76,79,76,81,79,76,74,72,74,76,79,81,79,76,72,
       77,81,84,81,79,77,74,72,74,76,77,79,81,79,77,74];
@@ -773,7 +822,94 @@ class AudioEngine{
     };
     tick();this.timer=setInterval(tick,148);
   }
-  stopBGM(){if(this.timer){clearInterval(this.timer);this.timer=null;}}
+  stopBGM(){this.stopRoof();if(this.timer){clearInterval(this.timer);this.timer=null;}}
+  /* ------------------------------------------------------------
+     天台 BGM：一首很"钢琴独白"的原创曲 —— 只有一台钢琴，没有鼓、
+     没有贝斯、没有弦乐。A 大调、68 BPM、D–E–C♯m7–F♯m7 王道进行，
+     8 小节一循环；左手低音八度 + 滚奏内声部，右手长句旋律，
+     句首重音、句尾渐弱，音头加一点点随机的"人手不稳"。
+     想换成真实录音（例如自己有的 ZARD 音源）：把音频放在同目录，
+     下面 ROOF_TRACK_URL 填文件名即可，代码会自动改用 <audio> 播放。
+     ------------------------------------------------------------ */
+  roofBGM(){
+    if(!this.enabled)return;this.init();if(!this.ctx)return;
+    if(this.roofTimer||(this.roofAudio&&!this.roofAudio.paused))return;
+    this.stopBGM();
+    if(ROOF_TRACK_URL){
+      if(!this.roofAudio){
+        /* 注意：这里不能用 new Audio()，Audio 这个名字在本文件里是合成器实例 */
+        this.roofAudio=document.createElement('audio');
+        this.roofAudio.src=ROOF_TRACK_URL;
+        this.roofAudio.loop=true;this.roofAudio.volume=.45;this.roofAudio.preload='auto';
+      }
+      const pr=this.roofAudio.play();if(pr&&pr.catch)pr.catch(()=>{});
+      return;
+    }
+    this.stopBGM();
+    const CH=[[62,66,69],[64,68,71],[61,64,68],[66,69,73]];   /* D  E  C♯m7  F♯m7 */
+    const ROOTS=[50,52,49,54];
+    /* 右手旋律：[midi, 时值(八分音符格数)]，共 8 小节 64 格。
+       比原来那版慢一倍、留白更多，句子之间有换气。 */
+    const MEL=[
+      [78,2],[76,1],[74,1],[76,2],[0,2],
+      [80,2],[78,1],[76,1],[71,4],
+      [76,2],[78,1],[80,1],[76,2],[73,2],
+      [74,1],[76,1],[78,2],[76,2],[73,2],
+      [81,2],[80,1],[78,1],[76,2],[74,2],
+      [76,2],[78,1],[80,1],[83,4],
+      [81,1],[80,1],[78,1],[76,1],[73,2],[71,2],
+      [69,2],[73,2],[76,4]
+    ];
+    if(!this._roofScore){
+      const flat=new Array(64).fill(0);let p=0;
+      MEL.forEach(([m,l])=>{if(m)flat[p]=m;p+=l;});
+      this._roofScore=flat;
+    }
+    let i=0;
+    /* 单个钢琴音的能量比原来"钢琴+贝斯+弦乐+鼓"那版小得多，统一抬一档，
+       手机外放才听得清，又不至于盖过后面的生日快乐歌 */
+    const V=2.3;
+    const tick=()=>{
+      if(!this.enabled)return;
+      const s=i%64,bar=Math.floor(s/8)%4,beat=s%8,t=this.ctx.currentTime+.03,ch=CH[bar];
+      /* 人手弹的不会像节拍器：每一下最多偏 9ms */
+      const hum=(Math.random()-.5)*.018;
+
+      /* 左手：每小节开头一个低音八度，踩住踏板让它自己衰减。
+         -12 是真正能听到的低音（D2/E2，73~82Hz）；
+         -24 只给一点底噪般的厚度，耳机里才听得出来，手机不指望它 */
+      if(beat===0){
+        this.piano(ROOTS[bar]-24,3.6,.026*V,t+hum);
+        this.piano(ROOTS[bar]-12,3.0,.085*V,t+.012+hum);
+      }
+      /* 左手：第 3 拍滚奏和弦，三个音依次偏 60ms，像手掌轻轻刷过去。
+         不降八度 —— 降了会和低音糊成一团，中声部亮出来才像琴 */
+      if(beat===3){
+        ch.forEach((m,k)=>this.piano(m,2.0,.048*V,t+k*.06+hum));
+      }
+      /* 拍 6：只补一个内声部，把和声垫住，不抢旋律 */
+      if(beat===6){
+        this.piano(ch[0]-12,1.6,.040*V,t+hum);
+        this.piano(ch[2],1.4,.028*V,t+.07+hum);
+      }
+      /* 右手：句首重音、句尾收着力，句子越长尾音越轻 */
+      const mel=this._roofScore[s];
+      if(mel){
+        let d=1;while(d<8&&!this._roofScore[(s+d)%64])d++;
+        const tail=d>=4?.86:1;
+        const accent=(beat===0?.105:.088)*tail;
+        this.piano(mel,.6+d*.46,accent*V,t+hum);
+        /* 高八度的一点弱泛音，尾音才不会干成一根线 */
+        this.piano(mel+12,.5,.016*V,t+.014+hum);
+      }
+      i++;
+    };
+    tick();this.roofTimer=setInterval(tick,441);   /* 68 BPM 的八分音符 */
+  }
+  stopRoof(){
+    if(this.roofTimer){clearInterval(this.roofTimer);this.roofTimer=null;}
+    if(this.roofAudio&&!this.roofAudio.paused){try{this.roofAudio.pause();}catch(e){}}
+  }
   birthday(){
     if(!this.enabled)return;this.init();if(!this.ctx)return;this.stopBGM();
     const t0=this.ctx.currentTime+.08;
@@ -3847,6 +3983,13 @@ function toggleSound(){
   $('soundBtn').textContent=Audio.enabled?'♪ 音乐 · 开':'♪ 音乐 · 关';
   $('soundToggle').innerHTML=Audio.enabled?'<b>♪</b>音乐':'<b>×</b>静音';
   if(Audio.enabled&&STATE==='play')Audio.startBGM();
+  else if(Audio.enabled&&STATE==='roof')Audio.roofBGM();
+  syncRoofMute();
+}
+function syncRoofMute(){
+  const b=$('roofMute');if(!b)return;
+  b.textContent=Audio.enabled?'♪':'×';
+  b.classList.toggle('off',!Audio.enabled);
 }
 
 /* ============================================================
@@ -3897,6 +4040,8 @@ function enterRoof(){
   const bl=$('bless');if(bl)bl.classList.remove('show');   /* 天台上没有烟花，祝福字幕也收起来 */
   const el=$('roofLine');if(el)el.textContent=ROOF_LINES[0];
   ROOF.line=1;
+  syncRoofMute();
+  Audio.roofBGM();
 }
 function enterCake(){
   STATE='cake';setScreen('cake');
@@ -4171,6 +4316,7 @@ $('helpToggle').addEventListener('click',()=>toast('顶问号砖出金币+烟花
 $('lightsBtn').addEventListener('click',enterRoof);
 $('roofBtn').addEventListener('click',()=>{Audio.sfx('click');enterCake();});
 $('roofClinkBtn').addEventListener('click',roofClink);
+$('roofMute').addEventListener('click',e=>{e.stopPropagation();toggleSound();});
 $('wishDoneBtn').addEventListener('click',wishDone);
 $('wishInput').addEventListener('keydown',e=>{if(e.code==='Enter'){e.preventDefault();wishDone();}});
 /* 小米/安卓软键盘：弹出时压缩蛋糕并把许愿框滚进可视区 */
@@ -4263,7 +4409,8 @@ $('duoFinale').src=friendDuo();
 updateHUD();
 window.__game={get state(){return STATE;},get coins(){return coins;},get score(){return score;},get maxCombo(){return maxCombo;},
   get level(){return level;},get player(){return player;},get cat(){return cat;},collectCoin,startPlay,enterLights,enterCake,wishDone,enterBlow,blowCandle,openReport,
-  friendSprite,friendDuo,drawFriendArt,get npc(){return NPC;},get fx(){return FX;},skySpot};
+  friendSprite,friendDuo,drawFriendArt,get npc(){return NPC;},get fx(){return FX;},skySpot,
+  get audio(){return Audio;},enterRoof};
 requestAnimationFrame(frame);
 })();
 </script>

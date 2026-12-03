@@ -32,6 +32,19 @@
 - 适配：`100dvh` + `visualViewport` + `env(safe-area-inset-*)`，覆盖小米 / 红米 / iPhone 各种屏比
 - 结尾可生成 1080×1440 战报图，微信内长按保存
 
+## 天台背景音乐
+
+天台那一段默认放一段**原创**的钢琴独白（A 大调、68 BPM，`D–E–C♯m7–F♯m7` 进行，只有一台钢琴，没有鼓和贝斯；泛音叠加 + 击弦噪声合成音色，全部用 WebAudio 现场生成，不含任何音频文件），面板右上角有个 ♪ 按钮可以关掉。
+
+想换成真实录音：把音频文件（`mp3` / `m4a`）放到 `index.html` 同目录，然后在 `index.html` 里搜 `ROOF_TRACK_URL`，把文件名填进去：
+
+```js
+const ROOF_TRACK_URL='roof.mp3';
+```
+
+填了之后天台会改用 `<audio>` 循环播放这个文件，其余环节不受影响。
+注意：公开仓库里上传商业歌曲的录音是有版权风险的，自己把握。
+
 ## 部署到 GitHub Pages
 
 1. 新建仓库，把本目录下的 `index.html`、`.nojekyll`（和这个 README）推上去
